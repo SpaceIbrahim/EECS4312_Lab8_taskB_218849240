@@ -174,3 +174,38 @@ def test_zero_capacity_all_users_remain_waitlisted_after_cancellations():
     assert er.status("u2") == UserStatus("waitlisted", 1)
     assert er.snapshot()["registered"] == []
     assert er.snapshot()["waitlist"] == ["u2"]
+
+def test_cancel_registered_when_waitlist_empty():
+    # Edge Case: EC5
+    # Description: A cancellation occurs when the waitlist is empty
+    # Linked Constraint ID(s): C6
+    # Covered by Acceptance Criteria ID(s): AC6
+
+    er = EventRegistration(capacity=2)
+
+    er.register("u1")
+    er.cancel("u1")
+
+    assert er.snapshot()["registered"] == []
+    assert er.snapshot()["waitlist"] == []
+    assert er.status("u1") == UserStatus("none")
+
+
+def test_waitlisted_user_cancels_before_promotion():
+    # Edge Case: EC6
+    # Description: A waitlisted user cancels before being promoted
+    # Linked Constraint ID(s): C6
+    # Covered by Acceptance Criteria ID(s): AC6
+
+    er = EventRegistration(capacity=1)
+
+    er.register("u1")
+    er.register("u2")
+    er.register("u3")
+
+    er.cancel("u2")
+
+    assert er.snapshot()["registered"] == ["u1"]
+    assert er.snapshot()["waitlist"] == ["u3"]
+    assert er.status("u2") == UserStatus("none")
+    assert er.status("u3") == UserStatus("waitlisted", 1)
