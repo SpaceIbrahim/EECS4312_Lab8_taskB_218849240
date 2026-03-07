@@ -179,6 +179,7 @@ class EventRegistration:
         }
         """
         return {
+            "capacity": self.capacity,
             "registered": list(self._registered),
             "waitlist": list(self._waitlist),
         }
