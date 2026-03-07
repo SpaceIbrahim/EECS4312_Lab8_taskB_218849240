@@ -1,5 +1,5 @@
-## Student Name:
-## Student ID:
+## Student Name: Muhammad Ibrahim
+## Student ID: 218849240
 
 """
 Task B: Event Registration with Waitlist (Stub)
@@ -44,7 +44,7 @@ class DuplicateRequest(Exception):
 
 
 class NotFound(Exception):
-    """Raised if a user cannot be found for cancellation (if required by handout)."""
+    """Raised if a user cannot be found for cancellation."""
     pass
 
 
@@ -63,8 +63,19 @@ class UserStatus:
 
 class EventRegistration:
     """
-    Students must implement this class per the lab handout.
-    Deterministic ordering is required (e.g., FIFO waitlist, predictable registration order).
+    Event registration system for a single event with fixed capacity.
+
+    Rules implemented:
+    - Capacity must be a non-negative integer.
+    - User IDs must be strings, non-empty, and not whitespace-only.
+    - User IDs are case-sensitive.
+    - Register until capacity is full, then place users on FIFO waitlist.
+    - Duplicate registration raises DuplicateRequest.
+    - Canceling an unknown user raises NotFound.
+    - Canceling a registered user promotes the earliest waitlisted user immediately.
+    - Canceling a waitlisted user removes them from the waitlist.
+    - snapshot() returns a deterministic state with keys:
+        "registered" and "waitlist"
     """
 
     def __init__(self, capacity: int) -> None:
@@ -72,8 +83,25 @@ class EventRegistration:
         Args:
             capacity: maximum number of registered users (>= 0)
         """
-        # TODO: Initialize internal data structures
-        raise NotImplementedError("EventRegistration.__init__ not implemented yet")
+        if not isinstance(capacity, int):
+            raise TypeError("capacity must be an integer")
+        if capacity < 0:
+            raise ValueError("capacity must be >= 0")
+
+        self.capacity = capacity
+        self._registered: List[str] = []
+        self._waitlist: List[str] = []
+
+    def _validate_user_id(self, user_id: str) -> None:
+        """Validate user input before any operation."""
+        if not isinstance(user_id, str):
+            raise TypeError("user_id must be a string")
+        if user_id.strip() == "":
+            raise ValueError("user_id must be a non-empty, non-whitespace string")
+
+    def _exists(self, user_id: str) -> bool:
+        """Check whether a user is already in the system."""
+        return user_id in self._registered or user_id in self._waitlist
 
     def register(self, user_id: str) -> UserStatus:
         """
@@ -84,21 +112,44 @@ class EventRegistration:
         Raises:
             DuplicateRequest if user already exists (registered or waitlisted)
         """
-        # TODO: Implement per lab handout
-        raise NotImplementedError("register not implemented yet")
+        self._validate_user_id(user_id)
+
+        if self._exists(user_id):
+            raise DuplicateRequest(f"user '{user_id}' is already in the system")
+
+        if len(self._registered) < self.capacity:
+            self._registered.append(user_id)
+            return UserStatus("registered")
+
+        self._waitlist.append(user_id)
+        return UserStatus("waitlisted", len(self._waitlist))
 
     def cancel(self, user_id: str) -> None:
         """
         Cancel a user:
           - if registered -> remove and promote earliest waitlisted user (if any)
           - if waitlisted -> remove from waitlist
-          - behavior when user not found depends on handout (raise NotFound or ignore)
+          - if user not found -> raise NotFound
 
         Raises:
-            NotFound (if required by handout)
+            NotFound
         """
-        # TODO: Implement per lab handout
-        raise NotImplementedError("cancel not implemented yet")
+        self._validate_user_id(user_id)
+
+        if user_id in self._registered:
+            self._registered.remove(user_id)
+
+            if self._waitlist and len(self._registered) < self.capacity:
+                promoted_user = self._waitlist.pop(0)
+                self._registered.append(promoted_user)
+
+            return
+
+        if user_id in self._waitlist:
+            self._waitlist.remove(user_id)
+            return
+
+        raise NotFound(f"user '{user_id}' not found")
 
     def status(self, user_id: str) -> UserStatus:
         """
@@ -107,13 +158,27 @@ class EventRegistration:
           - waitlisted with position (1-based)
           - none
         """
-        # TODO: Implement per lab handout
-        raise NotImplementedError("status not implemented yet")
+        self._validate_user_id(user_id)
+
+        if user_id in self._registered:
+            return UserStatus("registered")
+
+        if user_id in self._waitlist:
+            return UserStatus("waitlisted", self._waitlist.index(user_id) + 1)
+
+        return UserStatus("none")
 
     def snapshot(self) -> dict:
         """
-        (Optional helper for debugging/tests)
         Return a deterministic snapshot of internal state.
+
+        Format expected by tests:
+        {
+            "registered": [...],
+            "waitlist": [...]
+        }
         """
-        # TODO: Implement if required/allowed
-        raise NotImplementedError("snapshot not implemented yet")
+        return {
+            "registered": list(self._registered),
+            "waitlist": list(self._waitlist),
+        }
