@@ -84,3 +84,93 @@ def test_capacity_zero_all_waitlisted_and_promotion_never_happens():
 #################################################################################
 # Add your own additional tests here to cover more cases and edge cases as needed.
 #################################################################################
+
+def test_cancel_unknown_user_raises_notfound():
+    # Validates: C6
+    # Covers: AC7
+    er = EventRegistration(capacity=2)
+
+    with pytest.raises(NotFound):
+        er.cancel("missing")
+
+
+def test_reregister_after_registered_cancel_is_treated_as_new_request():
+    # Validates: C6
+    # Covers: AC8
+    er = EventRegistration(capacity=1)
+
+    er.register("u1")
+    er.cancel("u1")
+
+    assert er.status("u1") == UserStatus("none")
+    assert er.register("u1") == UserStatus("registered")
+    assert er.status("u1") == UserStatus("registered")
+
+
+def test_multiple_cancellations_promote_in_fifo_order():
+    # Validates: C3, C4, C6
+    # Covers: AC3, AC4
+    er = EventRegistration(capacity=2)
+
+    er.register("u1")
+    er.register("u2")
+    er.register("u3")  # waitlist 1
+    er.register("u4")  # waitlist 2
+
+    er.cancel("u1")  # promotes u3
+    er.cancel("u2")  # promotes u4
+
+    assert er.snapshot()["registered"] == ["u3", "u4"]
+    assert er.snapshot()["waitlist"] == []
+    assert er.status("u3") == UserStatus("registered")
+    assert er.status("u4") == UserStatus("registered")
+
+
+def test_duplicate_registration_does_not_change_state():
+    # Validates: C5, C6
+    # Covers: AC5
+    er = EventRegistration(capacity=1)
+
+    er.register("u1")
+    before = er.snapshot()
+
+    with pytest.raises(DuplicateRequest):
+        er.register("u1")
+
+    after = er.snapshot()
+    assert before == after
+    assert after["registered"] == ["u1"]
+    assert after["waitlist"] == []
+
+
+def test_waitlist_order_preserved_after_middle_waitlisted_user_cancels():
+    # Validates: C3, C6
+    # Covers: AC6
+    er = EventRegistration(capacity=1)
+
+    er.register("u1")
+    er.register("u2")
+    er.register("u3")
+    er.register("u4")
+
+    er.cancel("u3")
+
+    assert er.snapshot()["registered"] == ["u1"]
+    assert er.snapshot()["waitlist"] == ["u2", "u4"]
+    assert er.status("u2") == UserStatus("waitlisted", 1)
+    assert er.status("u4") == UserStatus("waitlisted", 2)
+
+
+def test_zero_capacity_all_users_remain_waitlisted_after_cancellations():
+    # Validates: C1, C2, C3, C6
+    # Covers: AC1
+    er = EventRegistration(capacity=0)
+
+    er.register("u1")
+    er.register("u2")
+    er.cancel("u1")
+
+    assert er.status("u1") == UserStatus("none")
+    assert er.status("u2") == UserStatus("waitlisted", 1)
+    assert er.snapshot()["registered"] == []
+    assert er.snapshot()["waitlist"] == ["u2"]
