@@ -1,6 +1,1485 @@
-## Student Name:
-## Student ID: 
+## Student Name: Muhammad Ibrahim
+## Student ID: 218849240
 
-Prompt #1: {}
-Response #1: {}
+Summaries:
+
+Prompt #1:
+Purpose: First prompt, structured as lab requests to ask for problem summary, functional requirements,
+constraints, and the acceptance criteria.
+Summary: This system is an Event Registration with Waitlist system for a single event with limited capacity. 
+Users can register for the event until the capacity is reached. Once the event is full, additional users are placed on a FIFO waitlist. 
+If a registered user cancels, the first user on the waitlist is automatically promoted to the registered list.
+The system ensures no duplicate users, that each user exists in only one state at a time, and that the number of 
+registered users never exceeds the event capacity. It supports operations such as registration, cancellation, 
+status queries, and state reporting, while maintaining a consistent and deterministic system state and handling edge 
+cases like zero capacity, duplicate requests, and multiple cancellations.
+Decision: Accepted
+
+-------------------------------------------------------------------------------------------
+Prompt #2:
+Purpose: Ask for any ambiguities or missing clarifications in the problem statement, requirements, constraints, or acceptance criteria.
+Summary: There are several ambiguities in the problem statement and requirements that need to be clarified before implementation.
+These include defining what each operation should return, how duplicate registrations and invalid cancellations should behave, 
+how capacity zero is handled, and how users are represented.
+Decision: Accepted
+
+-------------------------------------------------------------------------------------------
+Prompt #3-5:
+Purpose: Ask for implementation of the system following the functional requirements, invariants, and constraints, 
+while first listing any remaining ambiguities and decisions to be made. 
+Summary: Before coding, we identified several ambiguities such as error handling for invalid capacity and user IDs,
+behavior of promoted users in the registered list, and the exact format of the snapshot. We then
+agreed on specific decisions for each ambiguity, such as raising `ValueError` for negative capacity,
+and then implemented the full code.
+Decision: Modified and Accepted
+
+--------------------------------------------------------------------------------------------
+Prompt #6:
+Purpose: Ask for a list of all assumptions made during the implementation to make sure they are documented and clear.
+Summary: We made several assumptions during implementation, including that capacity must be a non-negative integer,
+user IDs must be non-empty strings, duplicate registrations raise `DuplicateRequest`, canceling an unknown user raises `NotFound`, 
+and that operations are atomic and sequential.
+Decision: Accepted
+
+---------------------------------------------------------------------------------------------
+Prompt #7-9:
+Purpose: Ask for extra edge-case tests to be added to the test suite to ensure robustness of the implementation.
+Summary: We added total of 7 extra test cases with 2 edge-case tests to cover scenarios such as registering with invalid user IDs,
+canceling users not in the system.
+Decision: Accepted
+
+Full Prompts and Responses:
+Prompt #1: {Going through the lab requirements, I need to understand the problem summary, 
+functional requirements, constraints, and acceptance criteria. 
+Can you provide a detailed summary of the problem we are trying to solve, along with the functional 
+requirements, constraints, and acceptance criteria?}
+Response #1: {Problem Summary
+
+The system to be implemented is an Event Registration with Waitlist system that manages user registration for a single event with limited capacity. The goal is to ensure that users can register for the event until the maximum capacity is reached. Once capacity is full, additional users are placed on a waitlist that follows FIFO (First-In-First-Out) ordering.
+
+If a registered user cancels their registration, the system must automatically promote the earliest user on the waitlist into the registered list. The system must maintain a consistent and deterministic state, ensuring that no user appears more than once and that users cannot exist in multiple states simultaneously. The system should also support querying a user’s current status in the system.
+
+The system must correctly handle edge cases such as cancellations, duplicate registrations, waitlist management, and scenarios where the event capacity is zero. The output of the system should reflect the updated state of registrations and waitlists after each operation.
+
+Functional Requirements
+FR1 – Event Capacity Initialization
+
+The system shall accept an integer value representing the maximum capacity of the event.
+
+FR2 – User Registration
+
+The system shall allow a user to register for the event if the number of registered users is below the capacity.
+
+FR3 – Waitlist Management
+
+If the event has reached capacity, the system shall place additional users into a waitlist.
+
+FR4 – FIFO Waitlist Ordering
+
+The waitlist shall follow First-In-First-Out (FIFO) ordering so that users are promoted in the same order they joined.
+
+FR5 – Automatic Promotion
+
+If a registered user cancels their registration, the system shall automatically promote the earliest user from the waitlist to the registered list.
+
+FR6 – Duplicate Prevention
+
+The system shall prevent duplicate registrations, ensuring that a user cannot register more than once.
+
+FR7 – User Cancellation
+
+The system shall allow users to cancel their registration or waitlist entry.
+
+FR8 – Status Query
+
+The system shall allow users to query their current status, indicating whether they are:
+
+Registered
+
+Waitlisted
+
+Not registered
+
+FR9 – State Reporting
+
+After each operation, the system shall output the current list of registered users and waitlisted users in order.
+
+Constraints
+C1 – Capacity Limit
+
+The number of registered users must never exceed the defined event capacity.
+
+C2 – FIFO Waitlist Behavior
+
+The waitlist must maintain strict FIFO ordering.
+
+C3 – Deterministic Promotion
+
+Waitlist promotions must occur deterministically under identical sequences of operations.
+
+C4 – Unique User Presence
+
+A user may not appear more than once in the system.
+
+C5 – Single State per User
+
+A user may not exist in multiple states simultaneously (e.g., registered and waitlisted).
+
+C6 – State Consistency
+
+The system state must remain consistent after every operation.
+
+C7 – Edge Case Handling
+
+The system must correctly handle scenarios such as:
+
+Multiple consecutive cancellations
+
+Users re-registering after canceling
+
+Waitlisted users canceling before promotion
+
+Capacity equal to zero
+
+Rapid or consecutive operations
+
+Queries during state transitions
+
+Acceptance Criteria
+AC1 – Successful Registration
+
+Given the event has available capacity
+When a user registers
+Then the user is added to the registered list.
+Linked Constraint IDs: C1, C4
+
+AC2 – Waitlist Placement
+
+Given the event is at full capacity
+When a user attempts to register
+Then the user is added to the end of the waitlist.
+Linked Constraint IDs: C1, C2
+
+AC3 – Automatic Waitlist Promotion
+
+Given a registered user cancels their registration
+When the waitlist contains users
+Then the earliest waitlisted user is promoted to the registered list.
+Linked Constraint IDs: C2, C3
+
+AC4 – Duplicate Registration Prevention
+
+Given a user is already registered or waitlisted
+When they attempt to register again
+Then the system rejects the duplicate registration request.
+Linked Constraint IDs: C4, C5
+
+AC5 – Status Query
+
+Given a user queries their status
+When the system processes the query
+Then the system returns whether the user is registered, waitlisted, or not registered.
+Linked Constraint IDs: C6
+
+AC6 – Waitlist Cancellation
+
+Given a waitlisted user cancels their registration
+When the cancellation is processed
+Then the user is removed from the waitlist without affecting other users.
+Linked Constraint IDs: C6
+
+AC7 – Capacity Zero Handling
+
+Given the event capacity is zero
+When users attempt to register
+Then all users are placed in the waitlist.
+Linked Constraint IDs: C1, C7}
+--------------------------------------------------
+
+Prompt #2: {Are there any ambiguities or missing clarifications in the problem statement, 
+requirements, constraints, or acceptance criteria that we should address before proceeding with the implementation?}
+Response #2: {Yes. The core idea is clear, but there are still several places where the implementation could become inconsistent unless you define them first. The lab even says that if something is ambiguous, you should document your assumption and proceed. 
+
+Here are the main ambiguities and clarifications you should lock down before coding:
+
+## 1. What exactly should each operation return?
+
+The manual says the output consists of the updated registration state and the ordered lists of registered and waitlisted users after each operation, but it does not define the exact return format. 
+You should clarify:
+
+* whether each operation returns a boolean, message, dictionary, or full state snapshot
+* whether failed operations also return the full state
+* whether status queries return only the user status or the whole system state too
+
+## 2. What should happen on duplicate registration attempts?
+
+The requirements say duplicate registrations must be prevented, but they do not define the expected behavior on rejection. 
+You should clarify:
+
+* should the system raise an error, return `False`, return a message like `"already registered"`, or silently ignore it
+* should re-registering while waitlisted also count as a duplicate
+* should re-registering after cancellation be allowed
+
+## 3. What happens when cancel is called for a user not in the system?
+
+Cancellation is mentioned, but behavior for invalid cancellation is not specified. 
+You should clarify:
+
+* whether canceling a non-existent user is allowed
+* whether it should return an error or simply leave the state unchanged
+
+## 4. Capacity zero is mentioned, but expected behavior should be made explicit
+
+The manual says the system must handle capacity equal to zero, but it does not explicitly define whether users should all go to the waitlist or whether registration should be rejected entirely. 
+A good clarification is:
+
+* if capacity is `0`, no user can ever be registered, so all valid registration attempts go to the waitlist
+
+## 5. Should negative capacity be allowed?
+
+The system says it accepts a fixed capacity, but it does not say whether capacity must be non-negative. 
+You should clarify:
+
+* capacity must be an integer greater than or equal to zero
+* negative capacity should raise an error during initialization
+
+## 6. What exactly does “query during state transitions” mean?
+
+The manual lists “queries during state transitions” as a scenario to handle, but for a normal single-threaded Python module there may be no real intermediate transition state visible externally. 
+You should clarify:
+
+* operations are atomic
+* a query always observes the fully updated state after the most recent completed operation
+
+## 7. What does “simultaneous or rapid consecutive operations” mean in this lab?
+
+The manual mentions simultaneous or rapid consecutive operations, but this assignment is a Python module, not a concurrent distributed system. 
+You should clarify:
+
+* operations are processed one at a time in the order received
+* no multithreading or true concurrency handling is required unless explicitly added
+
+## 8. What should happen when a waitlisted user is promoted?
+
+Promotion is required, but the acceptance criteria should explicitly state whether promotion happens immediately within the same cancel operation. The manual strongly implies that it should. 
+You should clarify:
+
+* promotion occurs immediately as part of the cancellation operation
+* only the first waitlisted user is promoted per newly opened slot
+
+## 9. Should multiple promotions happen after multiple cancellations?
+
+The manual says the system must handle multiple cancellations in sequence, but does not say whether one cancellation can trigger more than one promotion. 
+You should clarify:
+
+* each canceled registered seat opens exactly one slot
+* one waitlisted user is promoted per available slot
+* if multiple cancellations occur as separate operations, promotions happen after each operation
+
+## 10. How should user identity be represented?
+
+The system talks about “users” but does not define whether users are strings, IDs, integers, or objects. 
+You should clarify:
+
+* each user is identified by a unique string or integer ID
+* identity comparisons are exact
+
+## 11. What order should registered users preserve?
+
+The waitlist explicitly requires FIFO ordering, but the registered list ordering is not defined. 
+You should clarify:
+
+* registered users remain in order of successful registration or promotion
+* promoted users are appended to the end of the registered list
+
+## 12. Are failed operations allowed to change state?
+
+The invariants imply no, but it would be better to say it directly. 
+You should clarify:
+
+* invalid or rejected operations must leave the system state unchanged
+
+## 13. README appears inconsistent with the actual task
+
+The uploaded README includes test instructions for a function called `is_allocation_feasible`, which does not match the event registration system described in the same file and manual.  
+So you should treat the event registration description as the real task and ignore the stray `is_allocation_feasible` text unless your repo files explicitly require that name.
+
+## Recommended assumptions to document before implementation
+
+You could write these as your final clarifications:
+
+1. Capacity is a non-negative integer.
+2. Users are identified by unique string IDs.
+3. Operations are atomic and processed sequentially.
+4. If capacity is full, a new user joins the end of the waitlist.
+5. If capacity is zero, users are waitlisted, not registered.
+6. Duplicate registration attempts are rejected and do not change state.
+7. Canceling a user not in the system does not change state.
+8. Canceling a registered user immediately promotes the first waitlisted user, if any.
+9. Canceling a waitlisted user only removes them from the waitlist.
+10. All operations return the updated full state in a consistent format.
+
+So yes, there are ambiguities, but they are manageable. The biggest ones are return format, invalid-operation behavior, capacity-zero behavior, and what “simultaneous/state transitions” means in a simple Python module. 
+
+I can turn these into a clean “Assumptions and Clarifications” section you can paste into your lab form.
+}
+--------------------------------------------------
+
+Prompt #3: {With the place holder code, help me implement the system following the functional requirements, 
+invarients and constraints. Before implementing the solution, see any areas where which are ambigous and 
+you will have to decide how they are handled. Don't just decide them, create a list of those and provide it to me for feedback. 
+Only then can you begin the code implementation.}
+Response #3: {Before coding, these are the places where the handout/stub leaves room for interpretation and where we should lock down assumptions first.
+
+## Ambiguities / decisions to confirm
+
+### 1. Invalid capacity at initialization
+
+The stub says capacity is `>= 0`, but it does not say what to do if a negative value is passed.
+Possible choices:
+
+* raise `ValueError`
+* clamp to `0`
+* allow it and rely on caller not to misuse it
+
+**Recommended:** raise `ValueError` for negative capacity.
+
+---
+
+### 2. User ID validity
+
+The stub uses `user_id: str`, but it does not define whether:
+
+* empty strings are allowed
+* whitespace-only strings are allowed
+* case matters (`"Ali"` vs `"ali"`)
+
+**Recommended:** accept any non-empty string exactly as given, and treat IDs case-sensitively.
+
+---
+
+### 3. Duplicate registration behavior
+
+The stub already defines `DuplicateRequest`, but the lab text only says duplicates must be prevented, not how the failure should be reported. 
+Possible choices:
+
+* raise `DuplicateRequest`
+* ignore and return existing status
+* return an error value
+
+**Recommended:** raise `DuplicateRequest`, since the placeholder class already provides it.
+
+---
+
+### 4. Cancel for a user not in the system
+
+The stub says behavior depends on the handout, but the handout does not explicitly say what to do. 
+Possible choices:
+
+* raise `NotFound`
+* ignore and leave state unchanged
+* return a boolean
+
+**Recommended:** leave state unchanged and do not raise, because that keeps operations simple and state-safe.
+Alternative if you want stricter behavior: raise `NotFound`.
+
+---
+
+### 5. Capacity = 0 behavior
+
+The handout says this case must be handled, but does not spell out exact expected behavior. 
+Possible choices:
+
+* all registrations go directly to waitlist
+* reject all registrations
+* raise error during initialization
+
+**Recommended:** allow capacity `0`, and all successful registration attempts go to the waitlist.
+
+---
+
+### 6. Registered list ordering
+
+The handout explicitly requires FIFO for the waitlist, but does not explicitly define the order of the registered list. 
+Possible choices:
+
+* preserve order of successful entry into registered state
+* sort alphabetically
+* treat registered users as an unordered set
+
+**Recommended:** preserve deterministic insertion order in the registered list.
+
+---
+
+### 7. Placement of promoted users in registered list
+
+When a waitlisted user is promoted, the handout says they must move into the registered list, but not where in that list. 
+Possible choices:
+
+* append to the end
+* fill the canceled user’s old position
+* sort after promotion
+
+**Recommended:** append promoted users to the end of the registered list for deterministic behavior.
+
+---
+
+### 8. Re-registration after canceling
+
+The handout mentions this as a scenario to handle, but does not explicitly say whether it should be allowed. 
+Possible choices:
+
+* allow it as a fresh registration
+* permanently block canceled users
+* only allow if they were previously waitlisted
+
+**Recommended:** allow re-registration after canceling, as a normal new request.
+
+---
+
+### 9. Return value of `cancel`
+
+The stub defines `cancel(self, user_id: str) -> None`, but the overall lab says output should reflect updated registration state after each operation. 
+Possible choices:
+
+* keep `cancel` returning `None` and use `snapshot()` for state inspection
+* change `cancel` to return snapshot/status
+* return promoted user if any
+
+**Recommended:** keep `cancel` returning `None` to match the stub, and use `snapshot()` when tests need state verification.
+
+---
+
+### 10. Return format of `snapshot`
+
+The stub leaves `snapshot()` open-ended.
+Possible choices:
+
+* `{"registered": [...], "waitlisted": [...]}`
+* include capacity too
+* include counts and per-user statuses
+
+**Recommended:** return:
+
+```python
+{
+    "capacity": ...,
+    "registered": [...],
+    "waitlisted": [...]
+}
+```
+
+This is simple, deterministic, and test-friendly.
+
+---
+
+### 11. Atomicity / “simultaneous or rapid consecutive operations”
+
+The handout mentions simultaneous or rapid consecutive operations, but this is just a normal Python module, not a concurrent system. 
+Possible choices:
+
+* implement thread safety
+* process calls sequentially only
+* add locking
+
+**Recommended:** treat operations as sequential and atomic per method call. No concurrency support unless explicitly required.
+
+---
+
+### 12. Queries during state transitions
+
+The handout mentions this, but in a basic class implementation there is no externally visible mid-transition state. 
+Possible choices:
+
+* ignore this and assume methods complete atomically
+* expose partial transitions
+* add internal transitional flags
+
+**Recommended:** methods are atomic, so `status()` always reports the fully completed current state.
+
+---
+
+### 13. Allowed internal data structures
+
+The handout does not restrict implementation style.
+Possible choices:
+
+* lists only
+* list + set for fast membership checks
+* deque for waitlist
+
+**Recommended:** use deterministic structures that make order obvious and invariants easy to enforce. Most likely:
+
+* list for registered
+* list or deque for waitlist
+* set for fast membership checks
+
+---
+
+## Recommended decisions set
+
+If you want a clean version to approve, this is the set I would implement:
+
+1. Negative capacity raises `ValueError`.
+2. User IDs must be non-empty strings.
+3. User IDs are case-sensitive.
+4. Duplicate registration raises `DuplicateRequest`.
+5. Canceling a missing user does nothing and leaves state unchanged.
+6. Capacity `0` is valid; users go to the waitlist.
+7. Registered users keep insertion order.
+8. Promoted users are appended to the end of the registered list.
+9. Re-registration after canceling is allowed.
+10. `cancel()` returns `None` as defined in the stub.
+11. `snapshot()` returns `capacity`, `registered`, and `waitlisted`.
+12. All operations are treated as atomic and sequential.
+
+Reply with either:
+
+* “use these decisions”
+  or
+* the item numbers you want changed,
+
+and then I’ll implement the full class code from your stub.
+}
+--------------------------------------------------
+
+Prompt #4: {I have provided the test file with some already defined tests. They can help you clarify some of the ambiguities. Here is my input on some of them.
+Duplicate registration should raise DuplicateRequest for both already-registered and already-waitlisted users.
+Capacity 0 is valid, and registrations should go to the waitlist, not be rejected.
+Canceling an unknown user should raise NotFound, at least according to the provided tests.
+The snapshot format expected by tests is snap["registered"] and snap["waitlist"] also note it uses waitlist, not waitlisted. 
+The waitlist must preserve FIFO order, and after a registered cancellation, the earliest waitlisted user is promoted.
+status() must return exactly UserStatus("registered"), UserStatus("waitlisted", position), or UserStatus("none") in the cases shown. 
+Negative capacity behavior should not be accepted and return some sort of error.
+Simalar case with empy white space one user IDs.
+The user ID should be case sensitive
+
+Let me know what other ambiguities remain and some suggestions.}
+Response #4: {With your notes plus the provided tests, most of the important behavior is now pinned down. The tests confirm several decisions directly, especially duplicate handling, FIFO waitlist behavior, `NotFound` on unknown cancel, capacity `0`, and the exact `snapshot()` keys.     
+
+These are the remaining ambiguities I think are still worth locking down before implementation.
+
+## Remaining ambiguities
+
+### 1. What exact error type for negative capacity?
+
+You said negative capacity should not be accepted and should return some sort of error. The stub does not define a custom exception for this.
+Suggestion:
+
+* use `ValueError` for `capacity < 0`
+
+That is the most normal Python choice and keeps the API simple.
+
+---
+
+### 2. What exact error type for invalid user IDs?
+
+You also mentioned empty and whitespace-only user IDs should not be accepted. That is a good constraint, but we should define the exact behavior.
+Suggestion:
+
+* reject `""`
+* reject `"   "` after stripping whitespace
+* raise `ValueError`
+
+That keeps invalid input separate from `DuplicateRequest` and `NotFound`.
+
+---
+
+### 3. Should non-string user IDs be rejected?
+
+The method signature says `user_id: str`, but Python will still let someone pass `None`, `123`, etc.
+Suggestion:
+
+* require `isinstance(user_id, str)`
+* raise `TypeError` for non-strings
+* then apply the empty/whitespace validation
+
+That makes the interface stricter and easier to test.
+
+---
+
+### 4. Where should a promoted user appear in `registered`?
+
+The tests show that when `u1` is canceled and `u2` is promoted, the registered list becomes `["u2"]` in the capacity-1 case, but that does not fully answer what should happen when capacity is larger than 1. 
+Possible choices:
+
+* append promoted users to the end of `registered`
+* place them into the canceled user’s old index
+
+**Suggestion:** append to the end of `registered`.
+That is simple and deterministic.
+
+Example:
+
+* registered = `["u1", "u2"]`
+* waitlist = `["u3"]`
+* cancel `"u1"`
+* result becomes registered = `["u2", "u3"]`
+
+---
+
+### 5. Is re-registration after cancellation allowed?
+
+The lab says this is a scenario the system must handle, but it does not explicitly say what the expected behavior is. 
+Suggestion:
+
+* yes, allow it
+* after cancellation, the user is no longer in the system, so a new `register()` is treated as a fresh request
+
+That is the cleanest interpretation.
+
+---
+
+### 6. What should `snapshot()` include besides the two required keys?
+
+The tests confirm that `snap["registered"]` and `snap["waitlist"]` must exist. 
+What is still unclear is whether extra keys are okay.
+Suggestion:
+
+* return exactly:
+
+```python
+{
+    "registered": [...],
+    "waitlist": [...]
+}
+```
+
+* do not include extra keys unless you really need them
+
+That reduces risk of hidden test mismatch.
+
+---
+
+### 7. Should `cancel()` do promotion immediately as part of the same call?
+
+The tests strongly imply yes, but it is still worth stating explicitly. `er.cancel("u1")` is immediately followed by status checks expecting the promoted state. 
+Suggestion:
+
+* yes, promotion happens immediately inside the same `cancel()` call
+
+---
+
+### 8. What does “simultaneous or rapid consecutive operations” mean here?
+
+The lab mentions it, but your tests are normal sequential unit tests, not concurrency tests. 
+Suggestion:
+
+* treat operations as sequential and atomic
+* no thread safety or parallel handling required
+
+That matches the class-based Python module style.
+
+---
+
+### 9. What does “queries during state transitions” mean here?
+
+Same issue as above: the lab mentions it, but the class API has no visible partial state. 
+Suggestion:
+
+* methods are atomic
+* `status()` always reports the completed current state after the most recent operation
+
+---
+
+### 10. Should registration order in `registered` always be preserved?
+
+The lab requires deterministic behavior, but does not explicitly say whether registered users should preserve order of entry. 
+Suggestion:
+
+* yes, preserve insertion order in `registered`
+* promoted users join according to the rule from ambiguity 4
+
+That makes `snapshot()` deterministic.
+
+---
+
+## Suggested final decision set
+
+This is the set I would use for implementation:
+
+1. `capacity < 0` raises `ValueError`
+2. `user_id` must be a string, otherwise raise `TypeError`
+3. empty or whitespace-only `user_id` raises `ValueError`
+4. user IDs are case-sensitive
+5. duplicate registration raises `DuplicateRequest`
+6. canceling an unknown user raises `NotFound`
+7. capacity `0` is valid and all users go to the waitlist
+8. waitlist preserves FIFO order
+9. canceling a registered user immediately promotes the earliest waitlisted user, if any
+10. promoted users are appended to the end of `registered`
+11. canceling a waitlisted user removes them and updates positions
+12. re-registration after cancellation is allowed
+13. `status()` returns exactly the `UserStatus` values shown in tests
+14. `snapshot()` returns exactly:
+
+```python
+{"registered": [...], "waitlist": [...]}
+```
+
+15. operations are atomic and sequential; no concurrency handling is implemented
+
+The only ones I still most want your approval on are:
+
+* `ValueError` for negative capacity
+* `TypeError` for non-string IDs
+* `ValueError` for empty/whitespace-only IDs
+* promoted users appended to end of `registered`
+* `snapshot()` having only those two keys
+
+Once you confirm those, the implementation can be written cleanly against both the lab requirements and your tests.
+}
+--------------------------------------------------
+
+Prompt #5: {Okay I agree on all your suggestions, now give me the full code implementations adhering to all that we have discuessed.}
+Response #5: {Here is the full `solution.py` implementation based on the agreed decisions and aligned with the provided tests and lab rules. It preserves capacity limits, FIFO waitlist order, deterministic promotion, uniqueness, and exact `UserStatus` behavior.  
+
+```python
+from dataclasses import dataclass
+from typing import List, Optional
+
+
+class DuplicateRequest(Exception):
+    """Raised if a user tries to register but is already registered or waitlisted."""
+    pass
+
+
+class NotFound(Exception):
+    """Raised if a user cannot be found for cancellation."""
+    pass
+
+
+@dataclass(frozen=True)
+class UserStatus:
+    """
+    state:
+      - "registered"
+      - "waitlisted"
+      - "none"
+    position: 1-based waitlist position if waitlisted; otherwise None
+    """
+    state: str
+    position: Optional[int] = None
+
+
+class EventRegistration:
+    """
+    Event registration system for a single event with fixed capacity.
+
+    Rules implemented:
+    - Capacity must be a non-negative integer.
+    - User IDs must be strings, non-empty, and not whitespace-only.
+    - User IDs are case-sensitive.
+    - Register until capacity is full, then place users on FIFO waitlist.
+    - Duplicate registration raises DuplicateRequest.
+    - Canceling an unknown user raises NotFound.
+    - Canceling a registered user promotes the earliest waitlisted user immediately.
+    - Canceling a waitlisted user removes them from the waitlist.
+    - snapshot() returns a deterministic state with keys:
+        "registered" and "waitlist"
+    """
+
+    def __init__(self, capacity: int) -> None:
+        """
+        Args:
+            capacity: maximum number of registered users (>= 0)
+        """
+        if not isinstance(capacity, int):
+            raise TypeError("capacity must be an integer")
+        if capacity < 0:
+            raise ValueError("capacity must be >= 0")
+
+        self.capacity = capacity
+        self._registered: List[str] = []
+        self._waitlist: List[str] = []
+
+    def _validate_user_id(self, user_id: str) -> None:
+        """Validate user input before any operation."""
+        if not isinstance(user_id, str):
+            raise TypeError("user_id must be a string")
+        if user_id.strip() == "":
+            raise ValueError("user_id must be a non-empty, non-whitespace string")
+
+    def _exists(self, user_id: str) -> bool:
+        """Check whether a user is already in the system."""
+        return user_id in self._registered or user_id in self._waitlist
+
+    def register(self, user_id: str) -> UserStatus:
+        """
+        Register a user:
+          - if capacity available -> registered
+          - else -> waitlisted (FIFO)
+
+        Raises:
+            DuplicateRequest if user already exists (registered or waitlisted)
+        """
+        self._validate_user_id(user_id)
+
+        if self._exists(user_id):
+            raise DuplicateRequest(f"user '{user_id}' is already in the system")
+
+        if len(self._registered) < self.capacity:
+            self._registered.append(user_id)
+            return UserStatus("registered")
+
+        self._waitlist.append(user_id)
+        return UserStatus("waitlisted", len(self._waitlist))
+
+    def cancel(self, user_id: str) -> None:
+        """
+        Cancel a user:
+          - if registered -> remove and promote earliest waitlisted user (if any)
+          - if waitlisted -> remove from waitlist
+          - if user not found -> raise NotFound
+
+        Raises:
+            NotFound
+        """
+        self._validate_user_id(user_id)
+
+        if user_id in self._registered:
+            self._registered.remove(user_id)
+
+            if self._waitlist and len(self._registered) < self.capacity:
+                promoted_user = self._waitlist.pop(0)
+                self._registered.append(promoted_user)
+
+            return
+
+        if user_id in self._waitlist:
+            self._waitlist.remove(user_id)
+            return
+
+        raise NotFound(f"user '{user_id}' not found")
+
+    def status(self, user_id: str) -> UserStatus:
+        """
+        Return status of a user:
+          - registered
+          - waitlisted with position (1-based)
+          - none
+        """
+        self._validate_user_id(user_id)
+
+        if user_id in self._registered:
+            return UserStatus("registered")
+
+        if user_id in self._waitlist:
+            return UserStatus("waitlisted", self._waitlist.index(user_id) + 1)
+
+        return UserStatus("none")
+
+    def snapshot(self) -> dict:
+        """
+        Return a deterministic snapshot of internal state.
+
+        Format expected by tests:
+        {
+            "registered": [...],
+            "waitlist": [...]
+        }
+        """
+        return {
+            "registered": list(self._registered),
+            "waitlist": list(self._waitlist),
+        }
+```
+
+A few quick notes:
+
+* This uses `ValueError` for negative capacity and empty/whitespace-only IDs.
+* It uses `TypeError` for non-string `user_id` values.
+* Promoted users are appended to the end of `registered`, which keeps behavior deterministic.
+* `status()` validates the user ID too, so blank IDs are treated as invalid input rather than `"none"`.
+
+Your provided tests should pass with this behavior, especially the required `snapshot()["registered"]` and `snapshot()["waitlist"]` structure, duplicate handling, `NotFound`, FIFO promotion, and capacity-zero behavior.   
+
+If you want, I can also give you a matching set of extra edge-case tests to add under the section in `tests.py`.
+}
+--------------------------------------------------
+
+Prompt #6: {Give me a list all assumptions we have made while implementing this}
+Response #6: {Yes — these are the **assumptions we made** to turn the lab description and stub into a concrete implementation.
+
+# Assumptions used in the implementation
+
+### 1. Capacity must be a non-negative integer
+
+We assumed the event capacity cannot be negative.
+So:
+
+* `capacity < 0` is invalid
+* initialization should raise an error instead of accepting it
+
+This matches the lab’s idea of a fixed maximum capacity and the stub note `>= 0`. 
+
+---
+
+### 2. Invalid capacity should raise a normal Python error
+
+Because the stub does not define a custom exception for bad capacity values, we assumed:
+
+* negative capacity raises `ValueError`
+* non-integer capacity raises `TypeError`
+
+This was a design assumption to keep the API clear.
+
+---
+
+### 3. User IDs must be valid strings
+
+We assumed a user ID must:
+
+* be a string
+* not be empty
+* not be whitespace-only
+
+So values like `""` and `"   "` are treated as invalid input.
+
+---
+
+### 4. Invalid user IDs should raise standard Python errors
+
+Since the stub only defines `DuplicateRequest` and `NotFound`, we assumed:
+
+* non-string `user_id` raises `TypeError`
+* empty or whitespace-only `user_id` raises `ValueError`
+
+This was not explicitly stated in the handout, so it is an implementation assumption.
+
+---
+
+### 5. User IDs are case-sensitive
+
+We assumed `"Ali"` and `"ali"` are different users.
+You explicitly approved this assumption.
+
+---
+
+### 6. Duplicate registration always raises `DuplicateRequest`
+
+We assumed that a duplicate means:
+
+* the user is already registered, or
+* the user is already waitlisted
+
+In both cases, `register()` raises `DuplicateRequest`. This lines up with the system requirement to prevent duplicate registrations. 
+
+---
+
+### 7. Capacity zero is valid
+
+We assumed capacity `0` is allowed and is not an initialization error.
+In that case:
+
+* nobody can be registered
+* all valid new registrations go to the waitlist
+
+This matches the lab’s requirement to handle capacity equal to zero. 
+
+---
+
+### 8. The waitlist uses strict FIFO order
+
+We assumed the waitlist must preserve exact arrival order:
+
+* first user added to waitlist
+* first user promoted later
+
+This comes directly from the lab description. 
+
+---
+
+### 9. Canceling a registered user triggers immediate promotion
+
+We assumed promotion happens **inside the same `cancel()` call**, not later.
+So if a registered user is removed and the waitlist is non-empty:
+
+* the first waitlisted user is promoted immediately
+
+That follows the required behavior in both the lab and the provided tests.  
+
+---
+
+### 10. Promoted users are appended to the end of the registered list
+
+The handout says who gets promoted, but not exactly where they appear in the registered list.
+We assumed:
+
+* promoted users go to the end of `registered`
+
+This keeps the state deterministic.
+
+---
+
+### 11. Registered users preserve insertion order
+
+We assumed the registered list is ordered by when users entered the registered state:
+
+* direct registrations keep their order
+* promoted users are appended afterward
+
+This was needed to make snapshots deterministic.
+
+---
+
+### 12. Canceling an unknown user raises `NotFound`
+
+The handout was unclear on this, but the stub and your test expectations pointed to raising `NotFound`.
+So we assumed:
+
+* if a user is neither registered nor waitlisted, `cancel()` raises `NotFound`
+
+---
+
+### 13. Canceling a waitlisted user only removes them from the waitlist
+
+We assumed that if a user is on the waitlist and cancels:
+
+* they are removed
+* nobody else is promoted because no registered seat was opened
+
+This follows the system logic in the lab. 
+
+---
+
+### 14. Re-registration after canceling is allowed
+
+The lab says this scenario must be handled, but does not say whether it should be rejected forever. 
+We assumed:
+
+* once a user cancels, they are no longer in the system
+* they may register again later as a fresh request
+
+---
+
+### 15. `status()` must return only three valid forms
+
+We assumed `status()` returns exactly one of:
+
+* `UserStatus("registered")`
+* `UserStatus("waitlisted", position)`
+* `UserStatus("none")`
+
+This was based on the stub and your test expectations.
+
+---
+
+### 16. Waitlist position is 1-based
+
+For waitlisted users, we assumed:
+
+* first person in waitlist has position `1`
+* second has position `2`, and so on
+
+That follows the `UserStatus` docstring in the stub.
+
+---
+
+### 17. `snapshot()` format must match the tests exactly
+
+We assumed `snapshot()` should return:
+
+```python
+{
+    "registered": [...],
+    "waitlist": [...]
+}
+```
+
+Not:
+
+* `"waitlisted"`
+* extra required metadata
+* a custom object
+
+This was based on the provided test expectations.
+
+---
+
+### 18. Operations are atomic and sequential
+
+The lab mentions rapid consecutive operations and queries during transitions, but this is just a normal Python module. 
+We assumed:
+
+* method calls happen one at a time
+* no concurrency or thread-safety support is required
+* `status()` sees a fully completed state, not a partial transition
+
+---
+
+### 19. Invalid operations must not corrupt state
+
+We assumed that when an operation fails:
+
+* the system remains consistent
+* no partial changes are left behind
+
+That follows the invariant that the system state must remain consistent after every operation. 
+
+---
+
+### 20. A user can exist in only one place at a time
+
+We assumed the implementation must always enforce:
+
+* no duplicate user entries
+* no user appearing in both registered and waitlist simultaneously
+
+This comes directly from the invariants. 
+
+---
+
+If you want, I can turn this into a cleaner **“Assumptions and Clarifications”** section formatted for your lab submission.
+}
+--------------------------------------------------
+
+Prompt #7: {You must implement at least five executable tests. At least two of these must address
+edge cases I identified earlier. Tests should directly correspond to my acceptance 
+criteria. This alignment is critical.}
+Response #7: {Yes — for this lab, your tests should map much more directly to your acceptance criteria, because the manual explicitly says you need **at least five executable tests**, **at least two edge-case tests**, and that the tests should **directly correspond to the acceptance criteria**. 
+
+Your current test file already gives you a strong base. These five existing tests are well aligned with the main required behaviors: registering until capacity, FIFO waitlist order, earliest-user promotion on cancel, duplicate rejection, waitlist cancellation updates, and capacity-zero handling.     
+
+The main thing I would fix is your **acceptance-criteria-to-test alignment**.
+
+## What to adjust in your ACs
+
+A few of your ACs are close, but not quite ideal for direct testing:
+
+* **AC1** currently says the user must not be added to the registered list when capacity is 0. That is true, but it should also say the user is placed on the waitlist, because that is the actual expected behavior you decided on.
+* **AC3** and **AC4** overlap a lot. AC3 is about FIFO promotion priority, and AC4 is about automatic promotion after cancel. That is okay, but they should be clearly separated:
+
+  * AC3 = if multiple waitlisted users exist, the earliest one is chosen
+  * AC4 = cancellation triggers promotion automatically
+* **AC6** is too broad. “System remains consistent” is important, but it is hard to verify with one single test unless you make the expected state explicit.
+
+## Better aligned acceptance criteria
+
+Here is a tighter version that matches your implementation and your tests better.
+
+**AC1**
+Given an event with capacity `0`
+When a user registers
+Then the user shall be added to the waitlist and shall not appear in the registered list.
+Linked Constraint ID(s): C1, C2, C3
+
+**AC2**
+Given an event with capacity `x` and `x` users already registered
+When another user registers
+Then the user shall be added to the end of the waitlist.
+Linked Constraint ID(s): C2, C3
+
+**AC3**
+Given a waitlist containing users A, B, and C in that order
+When a registered slot becomes available
+Then user A shall be promoted before B and C.
+Linked Constraint ID(s): C3, C4
+
+**AC4**
+Given at least one registered user and at least one waitlisted user
+When a registered user cancels
+Then the earliest waitlisted user shall be automatically promoted to registered.
+Linked Constraint ID(s): C4, C6
+
+**AC5**
+Given a user who is already registered or waitlisted
+When that same user attempts to register again
+Then the system shall raise `DuplicateRequest` and the state shall remain unchanged.
+Linked Constraint ID(s): C5, C6
+
+**AC6**
+Given a waitlisted user
+When that waitlisted user cancels
+Then the user shall be removed from the waitlist and the remaining waitlist positions shall update correctly.
+Linked Constraint ID(s): C3, C6
+
+**AC7**
+Given a user who is not in the system
+When `cancel()` is called for that user
+Then the system shall raise `NotFound`.
+Linked Constraint ID(s): C6
+
+That gives you cleaner one-to-one mapping with the tests.
+
+## Direct mapping from your tests to ACs
+
+Based on your current `tests.py`, I would map them like this:
+
+* `test_register_until_capacity_then_waitlist_fifo_positions` → **AC2**
+* `test_cancel_registered_promotes_earliest_waitlisted_fifo` → **AC3, AC4**
+* `test_duplicate_register_raises_for_registered_and_waitlisted` → **AC5**
+* `test_waitlisted_cancel_removes_and_updates_positions` → **AC6**
+* `test_capacity_zero_all_waitlisted_and_promotion_never_happens` → **AC1** and partially **AC7** because it checks `NotFound` too.     
+
+## Two edge-case tests you should definitely add
+
+You already have two edge-case tests in spirit:
+
+* capacity zero
+* waitlisted user cancel
+
+But since the lab says edge cases should be explicitly covered, I would add these as separate tests so the traceability is cleaner. The manual itself calls out re-registration after canceling and multiple cancellations in sequence as non-trivial scenarios. 
+
+### 1. Re-register after cancel
+
+This directly covers one of the scenarios in the manual.
+
+```python
+def test_reregister_after_cancel_is_treated_as_new_request():
+    er = EventRegistration(capacity=1)
+
+    er.register("u1")
+    er.cancel("u1")
+
+    assert er.status("u1") == UserStatus("none")
+
+    result = er.register("u1")
+    assert result == UserStatus("registered")
+    assert er.snapshot()["registered"] == ["u1"]
+    assert er.snapshot()["waitlist"] == []
+```
+
+### 2. Multiple cancellations in sequence
+
+This also directly covers a scenario named in the manual.
+
+```python
+def test_multiple_cancellations_in_sequence_preserve_consistency():
+    er = EventRegistration(capacity=2)
+
+    er.register("u1")
+    er.register("u2")
+    er.register("u3")
+    er.register("u4")
+
+    er.cancel("u1")  # promotes u3
+    er.cancel("u2")  # promotes u4
+
+    assert er.snapshot()["registered"] == ["u3", "u4"]
+    assert er.snapshot()["waitlist"] == []
+    assert er.status("u1") == UserStatus("none")
+    assert er.status("u2") == UserStatus("none")
+    assert er.status("u3") == UserStatus("registered")
+    assert er.status("u4") == UserStatus("registered")
+```
+
+## Recommended final test set
+
+If you want a clean submission, I would use these seven tests:
+
+1. `test_register_until_capacity_then_waitlist_fifo_positions`
+2. `test_cancel_registered_promotes_earliest_waitlisted_fifo`
+3. `test_duplicate_register_raises_for_registered_and_waitlisted`
+4. `test_waitlisted_cancel_removes_and_updates_positions`
+5. `test_capacity_zero_all_waitlisted_and_promotion_never_happens`
+6. `test_reregister_after_cancel_is_treated_as_new_request`
+7. `test_multiple_cancellations_in_sequence_preserve_consistency`
+
+That gives you:
+
+* more than 5 executable tests
+* at least 2 explicit edge-case tests
+* direct mapping to your acceptance criteria
+* coverage of scenarios named in the handout.  
+
+## Better traceability table
+
+A cleaner version of your traceability table would be:
+
+| Constraint ID | Derived From Where                                                   | Linked AC IDs      | Linked Test Name(s)                                                                                                                                                                                                                                |
+| ------------- | -------------------------------------------------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| C1            | Specification requirement to handle capacity = 0                     | AC1                | `test_capacity_zero_all_waitlisted_and_promotion_never_happens`                                                                                                                                                                                    |
+| C2            | Capacity must never be exceeded                                      | AC1, AC2           | `test_register_until_capacity_then_waitlist_fifo_positions`, `test_capacity_zero_all_waitlisted_and_promotion_never_happens`                                                                                                                       |
+| C3            | FIFO waitlist ordering                                               | AC1, AC2, AC3, AC6 | `test_register_until_capacity_then_waitlist_fifo_positions`, `test_cancel_registered_promotes_earliest_waitlisted_fifo`, `test_waitlisted_cancel_removes_and_updates_positions`                                                                    |
+| C4            | Earliest waitlisted user must be promoted on registered cancellation | AC3, AC4           | `test_cancel_registered_promotes_earliest_waitlisted_fifo`                                                                                                                                                                                         |
+| C5            | No duplicate registrations                                           | AC5                | `test_duplicate_register_raises_for_registered_and_waitlisted`                                                                                                                                                                                     |
+| C6            | State consistency after every operation                              | AC4, AC5, AC6, AC7 | `test_cancel_registered_promotes_earliest_waitlisted_fifo`, `test_duplicate_register_raises_for_registered_and_waitlisted`, `test_waitlisted_cancel_removes_and_updates_positions`, `test_multiple_cancellations_in_sequence_preserve_consistency` |
+
+One thing I would change from your original table: `test_state_consistency_after_operations` is listed there, but it does not appear in the provided `tests.py`, so do not mention it unless you actually add it. 
+
+If you want, I can now write the full final `tests.py` for you with the existing tests plus the extra two added and comments linking each one to the matching constraint IDs.
+}
+--------------------------------------------------
+
+Prompt #8: {Write me those test cases in full, with comments linking them to the matching constraint IDs.}
+Response #8: {def test_cancel_unknown_user_raises_notfound():
+    # Validates: C6
+    # Covers: AC7
+    er = EventRegistration(capacity=2)
+
+    with pytest.raises(NotFound):
+        er.cancel("missing")
+
+
+def test_reregister_after_registered_cancel_is_treated_as_new_request():
+    # Validates: C6
+    # Covers: AC8
+    er = EventRegistration(capacity=1)
+
+    er.register("u1")
+    er.cancel("u1")
+
+    assert er.status("u1") == UserStatus("none")
+    assert er.register("u1") == UserStatus("registered")
+    assert er.status("u1") == UserStatus("registered")
+
+
+def test_multiple_cancellations_promote_in_fifo_order():
+    # Validates: C3, C4, C6
+    # Covers: AC3, AC4
+    er = EventRegistration(capacity=2)
+
+    er.register("u1")
+    er.register("u2")
+    er.register("u3")  # waitlist 1
+    er.register("u4")  # waitlist 2
+
+    er.cancel("u1")  # promotes u3
+    er.cancel("u2")  # promotes u4
+
+    assert er.snapshot()["registered"] == ["u3", "u4"]
+    assert er.snapshot()["waitlist"] == []
+    assert er.status("u3") == UserStatus("registered")
+    assert er.status("u4") == UserStatus("registered")
+
+
+def test_duplicate_registration_does_not_change_state():
+    # Validates: C5, C6
+    # Covers: AC5
+    er = EventRegistration(capacity=1)
+
+    er.register("u1")
+    before = er.snapshot()
+
+    with pytest.raises(DuplicateRequest):
+        er.register("u1")
+
+    after = er.snapshot()
+    assert before == after
+    assert after["registered"] == ["u1"]
+    assert after["waitlist"] == []
+
+
+def test_waitlist_order_preserved_after_middle_waitlisted_user_cancels():
+    # Validates: C3, C6
+    # Covers: AC6
+    er = EventRegistration(capacity=1)
+
+    er.register("u1")
+    er.register("u2")
+    er.register("u3")
+    er.register("u4")
+
+    er.cancel("u3")
+
+    assert er.snapshot()["registered"] == ["u1"]
+    assert er.snapshot()["waitlist"] == ["u2", "u4"]
+    assert er.status("u2") == UserStatus("waitlisted", 1)
+    assert er.status("u4") == UserStatus("waitlisted", 2)
+
+
+def test_zero_capacity_all_users_remain_waitlisted_after_cancellations():
+    # Validates: C1, C2, C3, C6
+    # Covers: AC1
+    er = EventRegistration(capacity=0)
+
+    er.register("u1")
+    er.register("u2")
+    er.cancel("u1")
+
+    assert er.status("u1") == UserStatus("none")
+    assert er.status("u2") == UserStatus("waitlisted", 1)
+    assert er.snapshot()["registered"] == []
+    assert er.snapshot()["waitlist"] == ["u2"]}
+--------------------------------------------------
+
+Prompt #9: {Okay write me two additional tests which cover edge cases from:
+EC1
+
+Description: Event capacity is set to 0 and a user attempts to register
+
+Linked Constraint ID(s): C1, C2
+
+Covered by Acceptance Criteria ID(s): AC1
+
+EC2
+
+Description: Registration attempt when the event is already at full capacity
+
+Linked Constraint ID(s): C2, C3
+
+Covered by Acceptance Criteria ID(s): AC2
+
+EC3
+
+Description: Multiple users exist in the waitlist and a registered user cancels
+
+Linked Constraint ID(s): C3, C4
+
+Covered by Acceptance Criteria ID(s): AC4
+
+EC4
+
+Description: A user attempts to register twice
+
+Linked Constraint ID(s): C5
+
+Covered by Acceptance Criteria ID(s): AC5
+
+EC5
+
+Description: A cancellation occurs when the waitlist is empty
+
+Linked Constraint ID(s): C6
+
+Covered by Acceptance Criteria ID(s): AC6
+
+EC6
+
+Description: A waitlisted user cancels before being promoted
+
+Linked Constraint ID(s): C6
+
+Covered by Acceptance Criteria ID(s): AC6
+
+And write comments to directly link them}
+Response #9: {def test_cancel_registered_when_waitlist_empty():
+    # Edge Case: EC5
+    # Description: A cancellation occurs when the waitlist is empty
+    # Linked Constraint ID(s): C6
+    # Covered by Acceptance Criteria ID(s): AC6
+
+    er = EventRegistration(capacity=2)
+
+    er.register("u1")
+    er.cancel("u1")
+
+    assert er.snapshot()["registered"] == []
+    assert er.snapshot()["waitlist"] == []
+    assert er.status("u1") == UserStatus("none")
+
+
+def test_waitlisted_user_cancels_before_promotion():
+    # Edge Case: EC6
+    # Description: A waitlisted user cancels before being promoted
+    # Linked Constraint ID(s): C6
+    # Covered by Acceptance Criteria ID(s): AC6
+
+    er = EventRegistration(capacity=1)
+
+    er.register("u1")
+    er.register("u2")
+    er.register("u3")
+
+    er.cancel("u2")
+
+    assert er.snapshot()["registered"] == ["u1"]
+    assert er.snapshot()["waitlist"] == ["u3"]
+    assert er.status("u2") == UserStatus("none")
+    assert er.status("u3") == UserStatus("waitlisted", 1)}
+--------------------------------------------------
+
+Prompt #10: {}
+Response #10: {}
 --------------------------------------------------
