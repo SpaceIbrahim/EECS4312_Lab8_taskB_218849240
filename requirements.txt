@@ -54,19 +54,19 @@ Operations are sequential and atomic; concurrency handling is not required.
 ---
 
 FR1 The system shall accept a fixed event capacity.
-FR2 The system shall prevent user registeration if capacity is full.
+FR2 The system shall prevent direct placement into the registered list when capacity is full and shall place additional users into the waitlist.
 FR3 The system shall prevent duplicate users to register.
 FR4 The system shall add excess users into a FIFO waitlist after the capacity is full.
 FR5 The system shall automatically promote the first waitlisted user when a registered user cancels.
 FR6 The system shall handle capacity equal to zero.
 FR7 The system shall perform deterministicly under identical operations.
-FR8 The system shall users to reregister after users after cancelling registration.
+FR8 The system shall allow a user to register again after that user has previously canceled and is no longer present in either the registered list or the waitlist.
 FR9 The system shall handle multiple cancelations.
 FR10 The system shall explicitly handle edge and boundary cases instead of failing silently.
 FR11 The system shall provide explanation when a request is rejected.
 FR12 The system shall avoid silent failures by returning an explicit outcome for invalid operations.
 FR13 The system shall keep routine successful outputs concise to reduce unnecessary information overload.
-
+FR14 The system shall return one explicit status for a queried user: registered, waitlisted, or not_found.
 
 ---
 4. Persona Constraints
@@ -255,31 +255,18 @@ FR13 → C1 → AC7
 ---
 
 Revision Note 1
-Requirement updated: AC1 and FR8 – capacity zero handling
-Reason: Earlier wording only stated that the user should not be registered when capacity is zero, but did not explicitly state that the user should be added to the waitlist.
-Action: Clarified that capacity 0 is valid and all valid registrations go to the waitlist.
-Triggered by: Requirement review and test expectations
+Requirement updated: FR2 “The system shall prevent user registeration if capacity is full.”
+Reason: This conflicts with the system definition and FR4. When capacity is full, the user should not be rejected outright; they should be placed on the waitlist. As written, FR2 is ambiguous and can be interpreted as blocking registration completely.
+Action: Revise to: “The system shall prevent direct placement into the registered list when capacity is full and shall place additional users into the waitlist.”
 
 Revision Note 2
-Requirement updated: FR5 / AC5 – duplicate registration handling
-Reason: The earlier requirement stated only that duplicates must be prevented, but did not explicitly define how duplicates are reported.
-Action: Added explicit rule that duplicate registration raises DuplicateRequest for both already-registered and already-waitlisted users.
-Triggered by: Requirement review and test expectations
+Requirement updated: FR8 “The system shall users to reregister after users after cancelling registration.”
+Reason: The requirement is grammatically unclear and ambiguous. It does not clearly say whether re-registration is allowed only after the user fully leaves the system, or whether it applies to both previously registered and previously waitlisted users.
+Action: Revise to: “The system shall allow a user to register again after that user has previously canceled and is no longer present in either the registered list or the waitlist.”
 
 Revision Note 3
-Requirement updated: AC6 / Assumption A7 – cancellation of unknown user
-Reason: The earlier requirement was ambiguous about what should happen if cancel is called for a user not in the system.
-Action: Added explicit rule that canceling an unknown user raises NotFound.
-Triggered by: Requirement review and test expectations
+Requirement added: FR14 Status query output
+Reason: The system definition says users can query their current status, but no functional requirement defines what statuses are possible or what must be returned. This creates ambiguity in expected behavior.
+Action: Add: “The system shall return one explicit status for a queried user: registered, waitlisted, or not_found.”
 
-Revision Note 4
-Requirement updated: Outputs section / Assumption A9
-Reason: The earlier requirements did not explicitly define snapshot structure or the position of promoted users in the registered list.
-Action: Added explicit snapshot format with keys "registered" and "waitlist", and clarified that promoted users are appended to the end of the registered list.
-Triggered by: Requirement review and implementation needs
 
-Revision Note 5
-Requirement updated: Assumptions A3, A4, A5
-Reason: The original requirements did not specify validation rules for user_id values.
-Action: Added explicit rules for non-string, empty, whitespace-only, and case-sensitive user IDs.
-Triggered by: Requirement review and implementation needs

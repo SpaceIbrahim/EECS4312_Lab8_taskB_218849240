@@ -4,17 +4,17 @@
 Summaries:
 
 Prompt #1:
-Purpose:
-Decision: Accepted
-
--------------------------------------------------------------------------------------------
-Prompt #2:
 Purpose: To derive edge cases from the constraints extracted from the personas.
 Decision: Accepted
 
 -------------------------------------------------------------------------------------------
+Prompt #2:
+Purpose: To link functional requirements to constraints and acceptance criteria to ensure traceability.
+Decision: Accepted
+
+-------------------------------------------------------------------------------------------
 Prompt #3:
-Purpose:
+Purpose: To revise my requirements to find missing or ambiguous requirements and to make the requirements more complete and clear.
 Decision: Modified and Accepted
 
 
@@ -578,8 +578,435 @@ If you want, I can also quickly:
 }
 --------------------------------------------------
 
-Prompt #3: {}
-Response #3: {}
+Prompt #3: {
+In this lab, you will design and implement an Event Registration with Waitlist system
+using an LLM assistant as your primary programming collaborator. You are asked to
+implement a Python module that manages registration for a single event with a fixed
+capacity. The system must:
+• Accept a fixed capacity.
+• Register users until capacity is reached.
+• Place additional users into a FIFO waitlist.
+• Automatically promote the earliest waitlisted user when a registered user cancels.
+• Prevent duplicate registrations.
+• Allow users to query their current status.
+The system must ensure that:
+• The number of registered users never exceeds capacity.
+• Waitlist ordering preserves FIFO behavior.
+• Promotions occur deterministically under identical operation sequences.
+The module must preserve the following invariants:
+• A user may not appear more than once in the system.
+• A user may not simultaneously exist in multiple states.
+EECS 4312
+SOFTWARE REQUIREMENTS
+INSTRUCTOR: Maleknaz Nayebi
+GRADED LAB – Vibe Coding
+3
+• The system state must remain consistent after every operation.
+The system must correctly handle non-trivial scenarios such as:
+• Multiple cancellations in sequence.
+• Users attempting to re-register after canceling.
+• Waitlisted users canceling before promotion.
+• Capacity equal to zero.
+• Simultaneous or rapid consecutive operations.
+• Queries during state transitions.
+The output consists of the updated registration state and ordered lists of registered and
+waitlisted users after each operation. 
+
+
+Functional Requirements  
+
+FR1 The system shall accept a fixed event capacity.
+FR2 The system shall prevent user registeration if capacity is full.
+FR3 The system shall prevent duplicate users to register.
+FR4 The system shall add excess users into a FIFO waitlist after the capacity is full.
+FR5 The system shall automatically promote the first waitlisted user when a registered user cancels.
+FR6 The system shall handle capacity equal to zero.
+FR7 The system shall perform deterministicly under identical operations.
+FR8 The system shall users to reregister after users after cancelling registration.
+FR9 The system shall handle multiple cancelations.
+FR10 The system shall explicitly handle edge and boundary cases instead of failing silently.
+FR11 The system shall provide explanation when a request is rejected.
+FR12 The system shall avoid silent failures by returning an explicit outcome for invalid operations.
+FR13 The system shall keep routine successful outputs concise to reduce unnecessary information overload.
+
+---
+4. Persona Constraints
+---
+
+C1
+Persona: Jane
+Persona attribute: Prefers concise outputs and minimal extra interaction
+Attribute type: Need
+Operationalization: Converted into constraint
+Derived Constraint: The system must produce concise outputs for normal successful operations and must not generate unnecessary duplicate messages for a single action.
+Current support level: Partially supported
+
+C2
+Persona: Jane
+Persona attribute: Expects the system to handle routine workflow automatically
+Attribute type: Behavior
+Operationalization: Converted into constraint
+Derived Constraint: The system must automatically handle waitlist promotion when a registered user cancels without requiring manual intervention.
+Current support level: Fully supported
+
+C3
+Persona: Jane
+Persona attribute: Expects predictable and stable outcomes
+Attribute type: Need
+Operationalization: Converted into constraint
+Derived Constraint: The system must preserve deterministic FIFO waitlist ordering and deterministic promotion behavior under identical operation sequences.
+Current support level: Fully supported
+
+C4
+Persona: Jane
+Persona attribute: Frustrated by inconsistent behavior in repeated situations
+Attribute type: Pain Point
+Operationalization: Converted into constraint
+Derived Constraint: The system must produce the same ordered registered list and waitlist for the same valid sequence of operations.
+Current support level: Fully supported
+
+C5
+Persona: Mo
+Persona attribute: Needs explicit outcomes and clear handling of decisions
+Attribute type: Need
+Operationalization: Converted into constraint
+Derived Constraint: The system must return explicit outcomes for rejected requests and important state changes such as duplicate requests and invalid cancellations.
+Current support level: Partially supported
+
+C6
+Persona: Mo
+Persona attribute: Dislikes silent failure on invalid or boundary cases
+Attribute type: Pain Point
+Operationalization: Converted into constraint
+Derived Constraint: The system must not fail silently for duplicate registration, invalid input, or cancellation of an unknown user.
+Current support level: Fully supported
+
+C7
+Persona: Mo
+Persona attribute: Relies on clear, consistent behavior in edge cases
+Attribute type: Need
+Operationalization: Converted into constraint
+Derived Constraint: The system must handle capacity zero, multiple cancellations, and waitlist cancellation consistently and explicitly.
+Current support level: Fully supported
+
+C8
+Persona: Mo
+Persona attribute: Needs well-defined handling when several valid-looking outcomes are possible
+Attribute type: Need
+Operationalization: Converted into constraint
+Derived Constraint: When more than one valid ordering or promotion result seems possible, the system must apply a documented deterministic tie-breaking rule.
+Current support level: Fully supported
+
+---
+5. Acceptance Criteria
+---
+
+AC1
+Given an event with capacity = 0
+When a user attempts to register
+Then the user shall be added to the waitlist and not the registered list
+Linked Constraint ID(s): C6, C7
+
+AC2
+Given an event with capacity = x and x users already registered
+When another user attempts to register
+Then the user shall be placed at the end of the waitlist
+Linked Constraint ID(s): C2, C3
+
+AC3
+Given a waitlist containing users A, B, and C in that order
+When a registered slot becomes available
+Then user A shall be promoted before B and C
+Linked Constraint ID(s): C2, C3, C8
+
+AC4
+Given a registered user and at least one waitlisted user
+When the registered user cancels
+Then the earliest waitlisted user shall be automatically promoted
+Linked Constraint ID(s): C2, C3
+
+AC5
+Given a user who is already registered or already waitlisted
+When the same user attempts to register again
+Then the system shall reject the request explicitly and shall not change the system state
+Linked Constraint ID(s): C5, C6
+
+AC6
+Given a user who is not in the system
+When a cancellation is requested for that user
+Then the system shall raise NotFound and shall not change the system state
+Linked Constraint ID(s): C5, C6
+
+AC7
+Given the same valid sequence of operations is executed multiple times
+When the system processes that sequence
+Then the ordered registered list and ordered waitlist shall be identical each time
+Linked Constraint ID(s): C3, C4, C8
+
+AC8
+Given a waitlisted user
+When that user cancels before promotion
+Then the user shall be removed from the waitlist and the remaining waitlist order shall be preserved
+Linked Constraint ID(s): C3, C7
+
+---
+6. Edge cases
+---
+
+EC1
+Description: Event capacity is set to 0 and a user attempts to register
+Linked Constraint ID(s): C6, C7
+Covered by Acceptance Criteria ID(s): AC1
+
+EC2
+Description: Registration attempt when the event is already at full capacity
+Linked Constraint ID(s): C2, C3
+Covered by Acceptance Criteria ID(s): AC2
+
+EC3
+Description: Multiple users exist in the waitlist and a registered user cancels
+Linked Constraint ID(s): C2, C3, C8
+Covered by Acceptance Criteria ID(s): AC3, AC4, AC7
+
+EC4
+Description: A user attempts to register twice
+Linked Constraint ID(s): C5, C6
+Covered by Acceptance Criteria ID(s): AC5
+
+EC5
+Description: A cancellation occurs for a user not in the system
+Linked Constraint ID(s): C5, C6
+Covered by Acceptance Criteria ID(s): AC6
+
+EC6
+Description: A waitlisted user cancels before being promoted
+Linked Constraint ID(s): C3, C7
+Covered by Acceptance Criteria ID(s): AC8
+
+EC7
+Description: The same valid sequence of operations is repeated and must produce the same result
+Linked Constraint ID(s): C3, C4, C8
+Covered by Acceptance Criteria ID(s): AC7
+
+EC8
+Description: A cancellation occurs when the waitlist is empty
+Linked Constraint ID(s): C7
+Covered by Acceptance Criteria ID(s): AC4 
+
+Above is the information about a system and the function requirements I have extracted through the system definition and the personas below:
+PERSONA 1 - Jane Adams (Primary User)
+Context. Busy professional managing daily routines and commitments who relies on
+automation to reduce cognitive load. Jane uses digital tools for medication reminders
+and event registrations and expects them to work reliably without manual oversight.
+Behaviors.
+• Acts quickly and rarely revisits system suggestions.
+• Trusts the system to resolve conflicts and enforce rules automatically.
+• Prefers concise outputs and minimal interaction when making decisions.
+Needs.
+• Predictable and stable ordering of reminders or system decisions.
+• Automatic handling of conflicts (e.g., reminder collisions or waitlist promotion).
+• Limited notification or information overload.
+Pain Points.
+• Receiving too many notifications or duplicate system messages.
+• Systems behave inconsistently in similar situations.
+• Having to manually resolve conflicts or check system correctness.
+PERSONA 2 – Mo Rodriguez (Edge User)
+Context. User with accessibility needs & heightened sensitivity to uncertainty. Mo relies
+on explicit explanations and consistent behavior to build trust in automated systems.
+Behaviors.
+• Carefully reviews outputs and seeks explanations for system decisions.
+• Performs frequent updates (e.g., snoozing reminders or cancelling
+registrations).
+• Experiences stress when outcomes appear arbitrary or unexplained.
+Needs.
+• Deterministic system behavior under ties or conflicting conditions.
+• Clear explanations when reminders are moved, skipped, or when waitlist
+promotions occur.
+• Explicitly handle edge cases instead of silent failure.
+Pain Points.
+• Not understanding why the system changed or rejected an action.
+• Silent failures or dropped reminders/requests.
+• Inconsistent responses across repeated or boundary scenarios.
+
+review the specification and identify
+possible issues such as:
+• missing constraints
+• ambiguous requirements
+• unhandled edge cases
+
+Give me your revision in the format:
+the requirement that was changed or added
+• the reason for the revision
+• whether the change was triggered by LLM feedback
+Example:
+Revision Note 1
+Requirement updated: EC3 – Handling identical reminder timestamps
+Reason: During requirement review the LLM identified ambiguity in how
+ties should be resolved.
+Action: Added deterministic ordering rule.
+}
+Response #3: {Here’s a clean review of the specification in the revision-note format you asked for.
+
+---
+
+**Revision Note 1**
+**Requirement updated:** FR2 – “The system shall prevent user registeration if capacity is full.”
+**Reason:** This conflicts with the system definition and FR4. When capacity is full, the user should not be rejected outright; they should be placed on the waitlist. As written, FR2 is ambiguous and can be interpreted as blocking registration completely.
+**Action:** Revise to: *“The system shall prevent direct placement into the registered list when capacity is full and shall place additional users into the waitlist.”*
+**Triggered by LLM feedback:** Yes
+
+---
+
+**Revision Note 2**
+**Requirement updated:** FR8 – “The system shall users to reregister after users after cancelling registration.”
+**Reason:** The requirement is grammatically unclear and ambiguous. It does not clearly say whether re-registration is allowed only after the user fully leaves the system, or whether it applies to both previously registered and previously waitlisted users.
+**Action:** Revise to: *“The system shall allow a user to register again after that user has previously canceled and is no longer present in either the registered list or the waitlist.”*
+**Triggered by LLM feedback:** Yes
+
+---
+
+**Revision Note 3**
+**Requirement added:** FR14 – Status query output
+**Reason:** The system definition says users can query their current status, but no functional requirement defines what statuses are possible or what must be returned. This creates ambiguity in expected behavior.
+**Action:** Add: *“The system shall return one explicit status for a queried user: registered, waitlisted, or not_found.”*
+**Triggered by LLM feedback:** Yes
+
+---
+
+**Revision Note 4**
+**Requirement added:** FR15 – Query behavior during state transitions
+**Reason:** The system definition mentions “queries during state transitions,” but the current requirements do not define expected behavior. Since this is a single-module system, this should be made explicit to avoid ambiguity.
+**Action:** Add: *“The system shall return a consistent state snapshot for each completed operation, and status queries shall reflect either the full state before or after an operation, never a partial intermediate state.”*
+**Triggered by LLM feedback:** Yes
+
+---
+
+**Revision Note 5**
+**Requirement updated:** FR7 – “The system shall perform deterministicly under identical operations.”
+**Reason:** This is too broad and does not define what “deterministically” means operationally. It should explicitly refer to registration order, waitlist order, and promotion behavior.
+**Action:** Revise to: *“The system shall produce identical registered lists, waitlists, and promotion results for identical valid operation sequences.”*
+**Triggered by LLM feedback:** Yes
+
+---
+
+**Revision Note 6**
+**Requirement added:** FR16 – Tie-breaking rule for rapid consecutive operations
+**Reason:** The system mentions simultaneous or rapid consecutive operations, but no explicit handling rule is defined. Since true simultaneity is ambiguous in a Python module, a deterministic ordering policy is needed.
+**Action:** Add: *“When multiple operations are received in rapid succession, the system shall process them sequentially in the order received.”*
+**Triggered by LLM feedback:** Yes
+
+---
+
+**Revision Note 7**
+**Requirement updated:** C8 – deterministic tie-breaking
+**Reason:** C8 says a documented tie-breaking rule is required, but the rule itself is not actually documented anywhere in the requirements.
+**Action:** Extend C8 or link it to FR16 by explicitly documenting the tie-break rule as request-arrival order.
+**Triggered by LLM feedback:** Yes
+
+---
+
+**Revision Note 8**
+**Requirement updated:** AC6 – “Then the system shall raise NotFound…”
+**Reason:** This acceptance criterion introduces `NotFound`, but the requirements never define whether the system uses exceptions, return codes, or messages for invalid operations. This makes the expected implementation style ambiguous.
+**Action:** Revise to either:
+
+* *“Then the system shall return an explicit rejection outcome indicating user_not_found and shall not change the system state”*
+  or define in the requirements that invalid operations use exceptions.
+  **Triggered by LLM feedback:** Yes
+
+---
+
+**Revision Note 9**
+**Requirement added:** FR17 – Standardized rejection outcomes
+**Reason:** FR11 and FR12 require explanations and explicit outcomes, but they do not define a consistent format. Without this, one operation might return a string, another a boolean, and another an exception.
+**Action:** Add: *“The system shall return rejection outcomes using a consistent format for all invalid operations, including at minimum the reason and unchanged state.”*
+**Triggered by LLM feedback:** Yes
+
+---
+
+**Revision Note 10**
+**Requirement updated:** FR13 – concise outputs
+**Reason:** FR13 asks for concise routine outputs, while FR11 requires explanations for rejected requests. The current specification does not clearly distinguish normal success responses from rejection responses, which may create conflicting output expectations.
+**Action:** Revise to: *“The system shall keep successful routine outputs concise, while rejected or invalid requests shall include explicit explanations.”*
+**Triggered by LLM feedback:** Yes
+
+---
+
+**Revision Note 11**
+**Requirement added:** EC9 – Re-registration after waitlist cancellation
+**Reason:** The edge cases cover re-registration after canceling in general, but do not explicitly cover a user canceling from the waitlist and then registering again later. This is an important boundary case for uniqueness and state consistency.
+**Action:** Add edge case: *“A user cancels while waitlisted and later registers again; the user shall be treated as a new valid registration request after removal from the system.”*
+**Triggered by LLM feedback:** Yes
+
+---
+
+**Revision Note 12**
+**Requirement added:** EC10 – Duplicate cancellation
+**Reason:** The requirements cover cancellation of an unknown user, but do not explicitly cover repeated cancellation of the same user after a prior successful cancellation. That should be treated consistently as a not-found case.
+**Action:** Add edge case: *“A user cancels successfully and then a second cancellation is requested for the same user.”*
+**Triggered by LLM feedback:** Yes
+
+---
+
+**Revision Note 13**
+**Requirement added:** EC11 – Registration after capacity changes is not applicable
+**Reason:** FR1 says capacity is fixed, but the spec does not explicitly state that capacity cannot change after initialization. This can become an ambiguity if someone expects dynamic resizing.
+**Action:** Add requirement: *“The event capacity shall be set at initialization and shall remain unchanged for the lifetime of the event instance.”*
+**Triggered by LLM feedback:** Yes
+
+---
+
+**Revision Note 14**
+**Requirement updated:** AC4 – registered cancellation with waitlisted users
+**Reason:** AC4 verifies automatic promotion, but it does not explicitly verify that the canceled user is removed from the registered list and that overall capacity is still respected after promotion.
+**Action:** Strengthen AC4 to include: *“the canceled user shall be removed, the promoted user shall be added to the registered list, and the number of registered users shall not exceed capacity.”*
+**Triggered by LLM feedback:** Yes
+
+---
+
+**Revision Note 15**
+**Requirement added:** AC9 – Cancellation when waitlist is empty
+**Reason:** EC8 exists, but there is no direct acceptance criterion verifying the outcome. This leaves the edge case under-specified.
+**Action:** Add:
+*“Given a registered user and an empty waitlist, when the registered user cancels, then the user shall be removed from the registered list, no promotion shall occur, and the system shall remain consistent.”*
+**Triggered by LLM feedback:** Yes
+
+---
+
+**Revision Note 16**
+**Requirement added:** AC10 – State consistency after every invalid operation
+**Reason:** The invariants require system consistency after every operation, but the acceptance criteria do not verify this broadly for all rejected actions.
+**Action:** Add: *“Given any invalid operation, when the operation is rejected, then the registered list and waitlist shall remain unchanged.”*
+**Triggered by LLM feedback:** Yes
+
+---
+
+**Revision Note 17**
+**Requirement updated:** EC3 / AC3 – promotion from waitlist
+**Reason:** AC3 says a registered slot becomes available, but it does not explicitly define what event makes the slot available. Since promotion in this system only happens after cancellation, the wording is slightly abstract and could imply other mechanisms.
+**Action:** Revise AC3 to explicitly link slot availability to cancellation of a registered user.
+**Triggered by LLM feedback:** Yes
+
+---
+
+**Revision Note 18**
+**Requirement added:** FR18 – Ordered state snapshot after each operation
+**Reason:** The system definition says the output consists of the updated registration state and ordered lists of registered and waitlisted users after each operation, but no requirement explicitly states this as a mandatory output contract.
+**Action:** Add: *“After each operation, the system shall return the updated state including the ordered registered list and ordered waitlisted list.”*
+**Triggered by LLM feedback:** Yes
+
+---
+
+Overall, the biggest issues are:
+
+1. **FR2 conflicts with FR4 and the system description**
+2. **Status-query behavior is missing**
+3. **Output/error format is not standardized**
+4. **Rapid/simultaneous operation handling is mentioned but not defined**
+5. **Some edge cases exist without matching acceptance criteria**
+
+I can also turn these into a polished submission-ready section with the exact same format and wording style as a student lab answer.
+}
 --------------------------------------------------
 
 Prompt #4: {}
