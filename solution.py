@@ -60,6 +60,11 @@ class UserStatus:
     state: str
     position: Optional[int] = None
 
+@dataclass(frozen=True)
+class CancelResult:
+    canceled_user: str
+    was: str                 # "registered" or "waitlisted"
+    promoted_user: Optional[str] = None
 
 class EventRegistration:
     """
@@ -124,7 +129,7 @@ class EventRegistration:
         self._waitlist.append(user_id)
         return UserStatus("waitlisted", len(self._waitlist))
 
-    def cancel(self, user_id: str) -> None:
+    def cancel(self, user_id: str) -> CancelResult:
         """
         Cancel a user:
           - if registered -> remove and promote earliest waitlisted user (if any)
@@ -138,16 +143,16 @@ class EventRegistration:
 
         if user_id in self._registered:
             self._registered.remove(user_id)
-
+            promoted_user = None
             if self._waitlist and len(self._registered) < self.capacity:
                 promoted_user = self._waitlist.pop(0)
                 self._registered.append(promoted_user)
 
-            return
+            return CancelResult(canceled_user=user_id, was="registered", promoted_user=promoted_user)
 
         if user_id in self._waitlist:
             self._waitlist.remove(user_id)
-            return
+            return CancelResult(canceled_user=user_id, was="waitlisted", promoted_user=None)
 
         raise NotFound(f"user '{user_id}' not found")
 

@@ -14,7 +14,7 @@ are translated into explicit constraints that affect system behavior, output sty
 error handling, determinism, and edge-case handling.
 
 Inputs:
-capacity: positive integer being the maximum number of users who can be registered for the event.
+capacity: non-negative integer being the maximum number of users who can be registered for the event.
 user_id: User identifier used in registration, cancellation, and status information.
 Operation: Action requested by the user, such as register, cancel, or status inquirey.
 
@@ -66,7 +66,7 @@ FR10 The system shall explicitly handle edge and boundary cases instead of faili
 FR11 The system shall provide explanation when a request is rejected.
 FR12 The system shall avoid silent failures by returning an explicit outcome for invalid operations.
 FR13 The system shall keep routine successful outputs concise to reduce unnecessary information overload.
-FR14 The system shall return one explicit status for a queried user: registered, waitlisted, or not_found.
+FR14 The system shall return one explicit status for a queried user: registered, waitlisted, or none.
 
 ---
 4. Persona Constraints
@@ -267,6 +267,9 @@ Action: Revise to: “The system shall allow a user to register again after that
 Revision Note 3
 Requirement added: FR14 Status query output
 Reason: The system definition says users can query their current status, but no functional requirement defines what statuses are possible or what must be returned. This creates ambiguity in expected behavior.
-Action: Add: “The system shall return one explicit status for a queried user: registered, waitlisted, or not_found.”
+Action: Add: “The system shall return one explicit status for a queried user: registered, waitlisted, or none.”
 
-
+Revision Note 4
+Input fixed: capacity: positive integer being the maximum number of users who can be registered for the event.
+Reason: This conflicts with the system definition and AC1. A capacity of zero is a valid
+Action: Revise to: capacity: non-negative integer being the maximum number of users who can be registered for the event.
