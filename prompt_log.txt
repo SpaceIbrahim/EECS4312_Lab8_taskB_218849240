@@ -28,7 +28,15 @@ Prompt #5:
 Purpose: To review the implementation and ensure that it meets the requirements, constraints, and acceptance criteria defined in the specification.
 Decision: Accepted
 
+-------------------------------------------------------------------------------------------
+Prompt #6:
+Purpose: To identify any additional tests needed to ensure maximum coverage of the implemented system.
+Decision: Modified and Accepted
 
+-------------------------------------------------------------------------------------------
+Prompt #7:
+Purpose: To reflect on the process of using an LLM assistant for requirements engineering and implementation, and to identify any lessons learned or best practices for future collaborations.
+Decision: Accepted
 
 Full Prompts and Responses:
 Prompt #1: {What edge cases could I derive from the contraints?}
@@ -1570,5 +1578,134 @@ That would close almost all meaningful gaps in your current suite. Your existing
 I can turn these into a clean block of pytest tests that matches your current style.
 }
 --------------------------------------------------
+Prompt #7: {Constraint ID
+Derived From Where
+Linked AC IDs
+Linked Test Name(s)
+C1
+Support for zero-capacity events from the specification and persona-driven boundary handling
+AC1
+test_zero_capacity_all_users_remain_waitlisted_after_cancellations
+C2
+Capacity rule from the event registration specification: registered users must not exceed capacity
+AC1, AC2
+test_zero_capacity_all_users_remain_waitlisted_after_cancellations
+C3
+FIFO waitlist ordering and deterministic promotion behavior from the system description
+AC2, AC3, AC4, AC6, AC7, AC8
+test_multiple_cancellations_promote_in_fifo_order, test_waitlist_order_preserved_after_middle_waitlisted_user_cancels, test_zero_capacity_all_users_remain_waitlisted_after_cancellations, test_same_sequence_of_operations_produces_same_snapshot, test_case_sensitive_user_ids_are_treated_as_different_users, test_new_waitlisted_user_goes_to_end_after_middle_waitlist_cancel, test_cancel_only_waitlisted_user_leaves_waitlist_empty
+C4
+Deterministic behavior requirement under identical operation sequences
+AC3, AC4, AC7
+test_multiple_cancellations_promote_in_fifo_order, test_same_sequence_of_operations_produces_same_snapshot
+C5
+Duplicate-prevention invariant from the specification
+AC5
+test_duplicate_registration_does_not_change_state
+C6
+System consistency and explicit handling of invalid/edge operations
+AC1, AC5, AC6, AC7, AC8
+test_cancel_unknown_user_raises_notfound, test_reregister_after_registered_cancel_is_treated_as_new_request, test_multiple_cancellations_promote_in_fifo_order, test_duplicate_registration_does_not_change_state, test_waitlist_order_preserved_after_middle_waitlisted_user_cancels, test_zero_capacity_all_users_remain_waitlisted_after_cancellations, test_cancel_registered_when_waitlist_empty, test_negative_capacity_raises_valueerror, test_non_integer_capacity_raises_typeerror
+C7
+Input validation and explicit handling of invalid constructor/input cases; consistent edge-case behavior
+AC1, AC7, AC8
+test_negative_capacity_raises_valueerror, test_non_integer_capacity_raises_typeerror, test_case_sensitive_user_ids_are_treated_as_different_users, test_cancel_only_waitlisted_user_leaves_waitlist_empty
+C8
+Persona-derived deterministic tie handling and stable ordering after intermediate updates
+AC2, AC7, AC8
+test_same_sequence_of_operations_produces_same_snapshot, test_new_waitlisted_user_goes_to_end_after_middle_waitlist_cancel
 
+}
+Response #7: {Here is the **traceability in words** for each of your tests, linking them to the appropriate **constraints and acceptance criteria (ACs)** from your `requirements.txt`.
+
+---
+
+### test_cancel_unknown_user_raises_notfound
+
+This test validates **Constraint C5** (the system must return explicit outcomes for rejected requests) and **Constraint C6** (the system must not fail silently for invalid operations). It covers **Acceptance Criterion AC6**, which states that if a cancellation is requested for a user who is not in the system, the system must raise a `NotFound` error and leave the system state unchanged.
+
+---
+
+### test_reregister_after_registered_cancel_is_treated_as_new_request
+
+This test validates **Constraint C7**, which requires consistent and explicit handling of edge scenarios. It verifies the requirement that users may re-register after canceling and that such a request is treated as a new registration. This behavior comes from the functional requirement allowing re-registration after cancellation. However, it does not map directly to a current acceptance criterion in the requirements document and instead supports the re-registration rule described in the functional requirements and assumptions.
+
+---
+
+### test_multiple_cancellations_promote_in_fifo_order
+
+This test validates **Constraint C2** (automatic promotion handling), **Constraint C3** (deterministic FIFO ordering), **Constraint C7** (consistent edge-case handling), and **Constraint C8** (deterministic tie-breaking behavior). It covers **Acceptance Criteria AC3 and AC4**. AC3 requires that the earliest waitlisted user be promoted first when a slot becomes available, and AC4 requires automatic promotion of the earliest waitlisted user when a registered user cancels.
+
+---
+
+### test_duplicate_registration_does_not_change_state
+
+This test validates **Constraint C5** (explicit rejection of invalid requests) and **Constraint C6** (no silent failure). It covers **Acceptance Criterion AC5**, which states that if a user already exists in the system and attempts to register again, the system must reject the request explicitly and must not modify the system state.
+
+---
+
+### test_waitlist_order_preserved_after_middle_waitlisted_user_cancels
+
+This test validates **Constraint C3**, which requires preservation of FIFO ordering in the waitlist, and **Constraint C7**, which requires consistent behavior in edge cases. It covers **Acceptance Criterion AC8**, which states that when a waitlisted user cancels before promotion, the user must be removed and the remaining waitlist order must be preserved.
+
+---
+
+### test_zero_capacity_all_users_remain_waitlisted_after_cancellations
+
+This test validates **Constraint C6** and **Constraint C7**, which require explicit and consistent handling of boundary scenarios such as zero capacity. It covers **Acceptance Criterion AC1**, which states that when the event capacity is zero and a user attempts to register, the user must be placed in the waitlist rather than the registered list.
+
+---
+
+### test_cancel_registered_when_waitlist_empty
+
+This test validates **Constraint C7**, which requires consistent handling of edge cases. It verifies the boundary condition where a registered user cancels when the waitlist is empty. This scenario is related to **Acceptance Criterion AC4**, which defines automatic promotion behavior, but since there is no waitlisted user, the system simply removes the registered user and leaves both lists empty.
+
+---
+
+### test_waitlisted_user_cancels_before_promotion
+
+This test validates **Constraint C3** and **Constraint C7**. It covers **Acceptance Criterion AC8**, ensuring that when a waitlisted user cancels before promotion, the user is removed from the waitlist and the remaining waitlist ordering remains correct.
+
+---
+
+## Lab 9 Test Cases
+
+### test_negative_capacity_raises_valueerror
+
+This test validates **Constraint C6** (explicit rejection of invalid operations) and **Constraint C7** (consistent handling of boundary conditions). It checks the assumption that event capacity must be a non-negative integer and ensures the system rejects invalid capacity values during initialization. This behavior supports **Acceptance Criterion AC1** indirectly by enforcing correct capacity handling.
+
+---
+
+### test_non_integer_capacity_raises_typeerror
+
+This test validates **Constraint C6**, which requires the system to reject invalid inputs rather than fail silently. It verifies that the system rejects non-integer capacity values during initialization. This behavior is part of the system’s input validation rules and supports proper enforcement of capacity constraints.
+
+---
+
+### test_same_sequence_of_operations_produces_same_snapshot
+
+This test validates **Constraint C3** (predictable FIFO ordering), **Constraint C4** (consistent outcomes for identical operation sequences), and **Constraint C8** (deterministic tie-breaking behavior). It covers **Acceptance Criterion AC7**, which requires that executing the same sequence of operations produces the same registered list and waitlist ordering every time.
+
+---
+
+### test_case_sensitive_user_ids_are_treated_as_different_users
+
+This test validates **Constraint C3** (deterministic behavior) and **Constraint C7** (consistent handling of edge conditions). It verifies the assumption that user identifiers are case sensitive, meaning user IDs that differ only by letter case are treated as distinct users.
+
+---
+
+### test_new_waitlisted_user_goes_to_end_after_middle_waitlist_cancel
+
+This test validates **Constraint C3**, **Constraint C7**, and **Constraint C8**. It covers **Acceptance Criteria AC2 and AC8**. AC2 ensures that new users are placed at the end of the waitlist when the event is full, and AC8 ensures that removing a waitlisted user does not break FIFO ordering.
+
+---
+
+### test_cancel_only_waitlisted_user_leaves_waitlist_empty
+
+This test validates **Constraint C3** and **Constraint C7**. It covers **Acceptance Criterion AC8**, ensuring that when the only waitlisted user cancels, the system removes the user correctly and leaves the waitlist empty while preserving system consistency.
+
+---
+
+If you want, I can also help you turn this into a **clean paragraph version that fits directly into the Lab 9 form**, since the form usually expects a short explanation rather than a long breakdown.
+}
 
