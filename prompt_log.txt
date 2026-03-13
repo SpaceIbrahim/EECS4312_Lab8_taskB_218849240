@@ -1317,8 +1317,258 @@ Functionally though, your current version is correct.
 }
 --------------------------------------------------
 
-Prompt #6: {}
-Response #6: {}
+Prompt #6: {Looking at my current tests, what other tests do I need to include to have maximum coverage?}
+Response #6: {You already cover the main flow pretty well: fill capacity, FIFO waitlist behavior, promotion on cancel, duplicate rejection, zero-capacity behavior, multiple cancellations, and some state-preservation checks. 
+
+For **maximum coverage**, the biggest gaps are these:
+
+## Most important missing tests
+
+### 1. Invalid capacity on construction
+
+You should test constructor validation directly.
+
+Add:
+
+* negative capacity
+* non-integer capacity
+
+Example cases:
+
+```python
+def test_negative_capacity_raises_valueerror():
+    with pytest.raises(ValueError):
+        EventRegistration(-1)
+
+def test_non_integer_capacity_raises_typeerror():
+    with pytest.raises(TypeError):
+        EventRegistration(1.5)
+```
+
+Your current tests only use valid capacities `0`, `1`, and `2`. 
+
+---
+
+### 2. Invalid `user_id` inputs
+
+This is probably the biggest functional gap in your suite.
+
+You should test:
+
+* empty string `""`
+* whitespace-only string `"   "`
+* non-string input like `123` or `None`
+
+Example:
+
+```python
+@pytest.mark.parametrize("bad_user", ["", "   ", None, 123])
+def test_register_invalid_user_id_raises(bad_user):
+    er = EventRegistration(1)
+    with pytest.raises((TypeError, ValueError)):
+        er.register(bad_user)
+
+@pytest.mark.parametrize("bad_user", ["", "   ", None, 123])
+def test_cancel_invalid_user_id_raises(bad_user):
+    er = EventRegistration(1)
+    with pytest.raises((TypeError, ValueError)):
+        er.cancel(bad_user)
+
+@pytest.mark.parametrize("bad_user", ["", "   ", None, 123])
+def test_status_invalid_user_id_raises(bad_user):
+    er = EventRegistration(1)
+    with pytest.raises((TypeError, ValueError)):
+        er.status(bad_user)
+```
+
+Right now all your tests use clean string IDs only. 
+
+---
+
+### 3. Status query for a missing user
+
+You check missing users after cancellation, but you should also test a user who was **never in the system**.
+
+Example:
+
+```python
+def test_status_for_never_seen_user_returns_none():
+    er = EventRegistration(2)
+    assert er.status("ghost") == UserStatus("none")
+```
+
+At the moment, all your `"none"` checks come after cancellations.   
+
+---
+
+### 4. Register after canceling from the waitlist
+
+You test re-registering after canceling while registered, but not after canceling while waitlisted. 
+
+Add:
+
+```python
+def test_reregister_after_waitlist_cancel_is_allowed():
+    er = EventRegistration(1)
+
+    er.register("u1")
+    er.register("u2")   # waitlisted
+    er.cancel("u2")
+
+    assert er.status("u2") == UserStatus("none")
+    assert er.register("u2") == UserStatus("waitlisted", 1)
+```
+
+---
+
+### 5. Failed cancel does not mutate state
+
+You check that failed duplicate registration preserves state, which is good. 
+You should do the same for failed cancel.
+
+```python
+def test_cancel_unknown_user_does_not_change_state():
+    er = EventRegistration(1)
+    er.register("u1")
+    before = er.snapshot()
+
+    with pytest.raises(NotFound):
+        er.cancel("missing")
+
+    after = er.snapshot()
+    assert after == before
+```
+
+---
+
+### 6. Status positions update after promotion chain
+
+You already test some position updates, but add one that checks both promotion and the new positions together after a registered cancellation.
+
+```python
+def test_waitlist_positions_shift_after_registered_cancel_and_promotion():
+    er = EventRegistration(1)
+
+    er.register("u1")
+    er.register("u2")
+    er.register("u3")
+    er.register("u4")
+
+    er.cancel("u1")  # promotes u2
+
+    assert er.status("u2") == UserStatus("registered")
+    assert er.status("u3") == UserStatus("waitlisted", 1)
+    assert er.status("u4") == UserStatus("waitlisted", 2)
+```
+
+You partly cover this already, but this is a nice direct assertion of the full state transition. 
+
+---
+
+## Good-to-have tests for near-complete coverage
+
+### 7. Determinism test
+
+Your requirements mention deterministic behavior. Add a test where two separate instances receive the exact same operations and end in the same state.
+
+```python
+def test_identical_operation_sequences_produce_identical_snapshots():
+    er1 = EventRegistration(2)
+    er2 = EventRegistration(2)
+
+    ops = ["u1", "u2", "u3", "u4"]
+    for u in ops:
+        er1.register(u)
+        er2.register(u)
+
+    er1.cancel("u1")
+    er2.cancel("u1")
+    er1.cancel("u3")
+    er2.cancel("u3")
+
+    assert er1.snapshot() == er2.snapshot()
+```
+
+---
+
+### 8. Snapshot returns copies, not internal state
+
+If your `snapshot()` is supposed to protect internal state, test that modifying the returned lists does not mutate the object.
+
+```python
+def test_snapshot_returns_independent_copy():
+    er = EventRegistration(1)
+    er.register("u1")
+    er.register("u2")
+
+    snap = er.snapshot()
+    snap["registered"].append("fake")
+    snap["waitlist"].append("fake2")
+
+    assert er.snapshot()["registered"] == ["u1"]
+    assert er.snapshot()["waitlist"] == ["u2"]
+```
+
+This is a very useful defensive test.
+
+---
+
+### 9. Cancel from waitlist middle and then register new user goes to end
+
+You test middle waitlist cancellation, but not that a later registration preserves order by going to the end.
+
+```python
+def test_new_waitlisted_user_goes_to_end_after_middle_waitlist_cancel():
+    er = EventRegistration(1)
+
+    er.register("u1")
+    er.register("u2")
+    er.register("u3")
+    er.register("u4")
+
+    er.cancel("u3")
+    er.register("u5")
+
+    assert er.snapshot()["waitlist"] == ["u2", "u4", "u5"]
+    assert er.status("u5") == UserStatus("waitlisted", 3)
+```
+
+---
+
+### 10. Cancel the only waitlisted user
+
+You cover waitlisted cancellation with multiple waitlisted users. Add the one-element waitlist case.
+
+```python
+def test_cancel_only_waitlisted_user_leaves_empty_waitlist():
+    er = EventRegistration(1)
+    er.register("u1")
+    er.register("u2")
+
+    er.cancel("u2")
+
+    assert er.snapshot()["registered"] == ["u1"]
+    assert er.snapshot()["waitlist"] == []
+```
+
+---
+
+## Best set to add first
+
+If you do not want too many more tests, add these first:
+
+* invalid capacity
+* invalid user IDs
+* status of never-seen user
+* re-register after waitlist cancel
+* failed cancel leaves state unchanged
+* determinism test
+* snapshot copy test
+
+That would close almost all meaningful gaps in your current suite. Your existing file is already strong on the happy path and core edge cases; what is missing is mostly **validation**, **state immutability**, and **a couple of overlooked transitions**. 
+
+I can turn these into a clean block of pytest tests that matches your current style.
+}
 --------------------------------------------------
 
 

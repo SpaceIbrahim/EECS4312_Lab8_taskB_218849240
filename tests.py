@@ -209,3 +209,107 @@ def test_waitlisted_user_cancels_before_promotion():
     assert er.snapshot()["waitlist"] == ["u3"]
     assert er.status("u2") == UserStatus("none")
     assert er.status("u3") == UserStatus("waitlisted", 1)
+
+#################################################################################
+# TEST CASES FOR LAB 9
+#################################################################################
+
+def test_negative_capacity_raises_valueerror():
+    # Edge Case: Constructor validation
+    # Description: Creating the system with a negative capacity should be rejected
+    # Linked Constraint ID(s): C6, C7
+    # Covered by Acceptance Criteria ID(s): AC1
+
+    with pytest.raises(ValueError):
+        EventRegistration(capacity=-1)
+
+def test_non_integer_capacity_raises_typeerror():
+    # Edge Case: Constructor validation
+    # Description: Creating the system with a non-integer capacity should be rejected
+    # Linked Constraint ID(s): C6, C7
+    # Covered by Acceptance Criteria ID(s): AC1
+
+    with pytest.raises(TypeError):
+        EventRegistration(capacity=1.5)
+    
+def test_same_sequence_of_operations_produces_same_snapshot():
+    # Edge Case: EC7
+    # Description: The same valid sequence of operations is repeated and must produce the same result
+    # Linked Constraint ID(s): C3, C4, C8
+    # Covered by Acceptance Criteria ID(s): AC7
+
+    er1 = EventRegistration(capacity=2)
+    er2 = EventRegistration(capacity=2)
+
+    er1.register("u1")
+    er1.register("u2")
+    er1.register("u3")
+    er1.register("u4")
+    er1.cancel("u1")
+    er1.cancel("u3")
+
+    er2.register("u1")
+    er2.register("u2")
+    er2.register("u3")
+    er2.register("u4")
+    er2.cancel("u1")
+    er2.cancel("u3")
+
+    assert er1.snapshot() == er2.snapshot()
+    assert er1.snapshot()["registered"] == ["u2", "u4"]
+    assert er1.snapshot()["waitlist"] == []
+
+def test_case_sensitive_user_ids_are_treated_as_different_users():
+    # Edge Case: Case sensitivity
+    # Description: User IDs that differ only by case should be treated as different valid users
+    # Linked Constraint ID(s): C3, C7
+    # Covered by Acceptance Criteria ID(s): AC7
+
+    er = EventRegistration(capacity=1)
+
+    assert er.register("u1") == UserStatus("registered")
+    assert er.register("U1") == UserStatus("waitlisted", 1)
+
+    assert er.snapshot()["registered"] == ["u1"]
+    assert er.snapshot()["waitlist"] == ["U1"]
+    assert er.status("u1") == UserStatus("registered")
+    assert er.status("U1") == UserStatus("waitlisted", 1)
+
+def test_new_waitlisted_user_goes_to_end_after_middle_waitlist_cancel():
+    # Edge Case: FIFO order preservation
+    # Description: After a middle waitlisted user cancels, a new waitlisted user should still be appended at the end
+    # Linked Constraint ID(s): C3, C8
+    # Covered by Acceptance Criteria ID(s): AC2, AC8
+
+    er = EventRegistration(capacity=1)
+
+    er.register("u1")
+    er.register("u2")
+    er.register("u3")
+    er.register("u4")
+
+    er.cancel("u3")
+    er.register("u5")
+
+    assert er.snapshot()["registered"] == ["u1"]
+    assert er.snapshot()["waitlist"] == ["u2", "u4", "u5"]
+    assert er.status("u2") == UserStatus("waitlisted", 1)
+    assert er.status("u4") == UserStatus("waitlisted", 2)
+    assert er.status("u5") == UserStatus("waitlisted", 3)
+
+def test_cancel_only_waitlisted_user_leaves_waitlist_empty():
+    # Edge Case: EC6
+    # Description: A waitlisted user cancels before promotion and no waitlisted users remain afterward
+    # Linked Constraint ID(s): C3, C7
+    # Covered by Acceptance Criteria ID(s): AC8
+
+    er = EventRegistration(capacity=1)
+
+    er.register("u1")
+    er.register("u2")
+
+    er.cancel("u2")
+
+    assert er.snapshot()["registered"] == ["u1"]
+    assert er.snapshot()["waitlist"] == []
+    assert er.status("u2") == UserStatus("none")
