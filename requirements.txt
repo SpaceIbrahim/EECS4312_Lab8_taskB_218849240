@@ -1,0 +1,285 @@
+Student Name: Muhammad Ibrahim
+Student ID: 218849240
+
+---
+1. System Purpose
+---
+
+The system manages registration for a single event with a fixed capacity. Users are registered until 
+capacity is reached, after which additional users are placed into a FIFO waitlist. If a 
+registered user cancels, the earliest waitlisted user is automatically promoted.
+For Lab 9, the system must continue to satisfy the Lab 8 functional requirements while 
+also reflecting persona-derived constraints. In particular, persona attributes 
+are translated into explicit constraints that affect system behavior, output style, 
+error handling, determinism, and edge-case handling.
+
+Inputs:
+capacity: positive integer being the maximum number of users who can be registered for the event.
+user_id: User identifier used in registration, cancellation, and status information.
+Operation: Action requested by the user, such as register, cancel, or status inquirey.
+
+Outputs
+The system returns the updated result of each operation.
+
+Possible outputs include:
+- UserStatus("registered")
+- UserStatus("waitlisted", position)
+- UserStatus("none")
+- snapshot dictionary with:
+  - "capacity": the event capacity
+  - "registered": ordered list of registered user IDs
+  - "waitlist": ordered list of waitlisted user IDs
+
+For invalid operations, the system returns explicit error outcomes through exceptions:
+DuplicateRequest for duplicate registration attempts
+NtFound for cancellation of a user not found in the system
+ValueError or TypeError for invalid input values
+
+---
+2. Assumptions
+---
+Capacity must be a non-negative integer.
+Negative capacity is invalid and raises ValueError.
+user_id must be a string.
+Empty or whitespace user IDs are invalid.
+user_id comparison is case sensitive.
+Duplicate registration includes both already-registered and already-waitlisted users.
+Canceling an unknown user raises NotFound.
+Capacity 0 is valid and causes all valid registrations to go to the waitlist.
+Promoted users are appended to the end of the registered list.
+Operations are sequential and atomic; concurrency handling is not required.
+
+---
+3. Functional Requirements
+---
+
+FR1 The system shall accept a fixed event capacity.
+FR2 The system shall prevent user registeration if capacity is full.
+FR3 The system shall prevent duplicate users to register.
+FR4 The system shall add excess users into a FIFO waitlist after the capacity is full.
+FR5 The system shall automatically promote the first waitlisted user when a registered user cancels.
+FR6 The system shall handle capacity equal to zero.
+FR7 The system shall perform deterministicly under identical operations.
+FR8 The system shall users to reregister after users after cancelling registration.
+FR9 The system shall handle multiple cancelations.
+FR10 The system shall explicitly handle edge and boundary cases instead of failing silently.
+FR11 The system shall provide explanation when a request is rejected.
+FR12 The system shall avoid silent failures by returning an explicit outcome for invalid operations.
+FR13 The system shall keep routine successful outputs concise to reduce unnecessary information overload.
+
+
+---
+4. Persona Constraints
+---
+
+C1
+Persona: Jane
+Persona attribute: Prefers concise outputs and minimal extra interaction
+Attribute type: Need
+Operationalization: Converted into constraint
+Derived Constraint: The system must produce concise outputs for normal successful operations and must not generate unnecessary duplicate messages for a single action.
+Current support level: Partially supported
+
+C2
+Persona: Jane
+Persona attribute: Expects the system to handle routine workflow automatically
+Attribute type: Behavior
+Operationalization: Converted into constraint
+Derived Constraint: The system must automatically handle waitlist promotion when a registered user cancels without requiring manual intervention.
+Current support level: Fully supported
+
+C3
+Persona: Jane
+Persona attribute: Expects predictable and stable outcomes
+Attribute type: Need
+Operationalization: Converted into constraint
+Derived Constraint: The system must preserve deterministic FIFO waitlist ordering and deterministic promotion behavior under identical operation sequences.
+Current support level: Fully supported
+
+C4
+Persona: Jane
+Persona attribute: Frustrated by inconsistent behavior in repeated situations
+Attribute type: Pain Point
+Operationalization: Converted into constraint
+Derived Constraint: The system must produce the same ordered registered list and waitlist for the same valid sequence of operations.
+Current support level: Fully supported
+
+C5
+Persona: Mo
+Persona attribute: Needs explicit outcomes and clear handling of decisions
+Attribute type: Need
+Operationalization: Converted into constraint
+Derived Constraint: The system must return explicit outcomes for rejected requests and important state changes such as duplicate requests and invalid cancellations.
+Current support level: Partially supported
+
+C6
+Persona: Mo
+Persona attribute: Dislikes silent failure on invalid or boundary cases
+Attribute type: Pain Point
+Operationalization: Converted into constraint
+Derived Constraint: The system must not fail silently for duplicate registration, invalid input, or cancellation of an unknown user.
+Current support level: Fully supported
+
+C7
+Persona: Mo
+Persona attribute: Relies on clear, consistent behavior in edge cases
+Attribute type: Need
+Operationalization: Converted into constraint
+Derived Constraint: The system must handle capacity zero, multiple cancellations, and waitlist cancellation consistently and explicitly.
+Current support level: Fully supported
+
+C8
+Persona: Mo
+Persona attribute: Needs well-defined handling when several valid-looking outcomes are possible
+Attribute type: Need
+Operationalization: Converted into constraint
+Derived Constraint: When more than one valid ordering or promotion result seems possible, the system must apply a documented deterministic tie-breaking rule.
+Current support level: Fully supported
+
+---
+5. Acceptance Criteria
+---
+
+AC1
+Given an event with capacity = 0
+When a user attempts to register
+Then the user shall be added to the waitlist and not the registered list
+Linked Constraint ID(s): C6, C7
+
+AC2
+Given an event with capacity = x and x users already registered
+When another user attempts to register
+Then the user shall be placed at the end of the waitlist
+Linked Constraint ID(s): C2, C3
+
+AC3
+Given a waitlist containing users A, B, and C in that order
+When a registered slot becomes available
+Then user A shall be promoted before B and C
+Linked Constraint ID(s): C2, C3, C8
+
+AC4
+Given a registered user and at least one waitlisted user
+When the registered user cancels
+Then the earliest waitlisted user shall be automatically promoted
+Linked Constraint ID(s): C2, C3
+
+AC5
+Given a user who is already registered or already waitlisted
+When the same user attempts to register again
+Then the system shall reject the request explicitly and shall not change the system state
+Linked Constraint ID(s): C5, C6
+
+AC6
+Given a user who is not in the system
+When a cancellation is requested for that user
+Then the system shall raise NotFound and shall not change the system state
+Linked Constraint ID(s): C5, C6
+
+AC7
+Given the same valid sequence of operations is executed multiple times
+When the system processes that sequence
+Then the ordered registered list and ordered waitlist shall be identical each time
+Linked Constraint ID(s): C3, C4, C8
+
+AC8
+Given a waitlisted user
+When that user cancels before promotion
+Then the user shall be removed from the waitlist and the remaining waitlist order shall be preserved
+Linked Constraint ID(s): C3, C7
+
+---
+6. Edge cases
+---
+
+EC1
+Description: Event capacity is set to 0 and a user attempts to register
+Linked Constraint ID(s): C6, C7
+Covered by Acceptance Criteria ID(s): AC1
+
+EC2
+Description: Registration attempt when the event is already at full capacity
+Linked Constraint ID(s): C2, C3
+Covered by Acceptance Criteria ID(s): AC2
+
+EC3
+Description: Multiple users exist in the waitlist and a registered user cancels
+Linked Constraint ID(s): C2, C3, C8
+Covered by Acceptance Criteria ID(s): AC3, AC4, AC7
+
+EC4
+Description: A user attempts to register twice
+Linked Constraint ID(s): C5, C6
+Covered by Acceptance Criteria ID(s): AC5
+
+EC5
+Description: A cancellation occurs for a user not in the system
+Linked Constraint ID(s): C5, C6
+Covered by Acceptance Criteria ID(s): AC6
+
+EC6
+Description: A waitlisted user cancels before being promoted
+Linked Constraint ID(s): C3, C7
+Covered by Acceptance Criteria ID(s): AC8
+
+EC7
+Description: The same valid sequence of operations is repeated and must produce the same result
+Linked Constraint ID(s): C3, C4, C8
+Covered by Acceptance Criteria ID(s): AC7
+
+EC8
+Description: A cancellation occurs when the waitlist is empty
+Linked Constraint ID(s): C7
+Covered by Acceptance Criteria ID(s): AC4
+
+---
+7. Traceability
+---
+
+FR1 → C7 → AC1
+FR2 → C3 → AC2
+FR3 → C5, C6 → AC5
+FR4 → C3 → AC2
+FR5 → C2, C3 → AC4
+FR6 → C7 → AC1
+FR7 → C3, C4, C8 → AC7
+FR8 → C3 → AC7
+FR9 → C7 → AC8
+FR10 → C6, C7 → AC6
+FR11 → C5 → AC5
+FR12 → C6 → AC6
+FR13 → C1 → AC7
+
+---
+8. Revision Notes
+---
+
+Revision Note 1
+Requirement updated: AC1 and FR8 – capacity zero handling
+Reason: Earlier wording only stated that the user should not be registered when capacity is zero, but did not explicitly state that the user should be added to the waitlist.
+Action: Clarified that capacity 0 is valid and all valid registrations go to the waitlist.
+Triggered by: Requirement review and test expectations
+
+Revision Note 2
+Requirement updated: FR5 / AC5 – duplicate registration handling
+Reason: The earlier requirement stated only that duplicates must be prevented, but did not explicitly define how duplicates are reported.
+Action: Added explicit rule that duplicate registration raises DuplicateRequest for both already-registered and already-waitlisted users.
+Triggered by: Requirement review and test expectations
+
+Revision Note 3
+Requirement updated: AC6 / Assumption A7 – cancellation of unknown user
+Reason: The earlier requirement was ambiguous about what should happen if cancel is called for a user not in the system.
+Action: Added explicit rule that canceling an unknown user raises NotFound.
+Triggered by: Requirement review and test expectations
+
+Revision Note 4
+Requirement updated: Outputs section / Assumption A9
+Reason: The earlier requirements did not explicitly define snapshot structure or the position of promoted users in the registered list.
+Action: Added explicit snapshot format with keys "registered" and "waitlist", and clarified that promoted users are appended to the end of the registered list.
+Triggered by: Requirement review and implementation needs
+
+Revision Note 5
+Requirement updated: Assumptions A3, A4, A5
+Reason: The original requirements did not specify validation rules for user_id values.
+Action: Added explicit rules for non-string, empty, whitespace-only, and case-sensitive user IDs.
+Triggered by: Requirement review and implementation needs

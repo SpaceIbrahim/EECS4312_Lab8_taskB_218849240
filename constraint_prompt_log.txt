@@ -1,0 +1,175 @@
+## Student Name: Muhammad Ibrahim
+## Student ID: 218849240
+
+Summaries:
+
+Prompt #1:
+Purpose: To extract system constraints from the behaviors, needs, and pain points of two personas 
+Decision: Accepted
+
+-------------------------------------------------------------------------------------------
+
+
+Full Prompts and Responses:
+Prompt #1: {PERSONA 1 - Jane Adams (Primary User)
+Context. Busy professional managing daily routines and commitments who relies on
+automation to reduce cognitive load. Jane uses digital tools for medication reminders
+and event registrations and expects them to work reliably without manual oversight.
+Behaviors.
+• Acts quickly and rarely revisits system suggestions.
+• Trusts the system to resolve conflicts and enforce rules automatically.
+• Prefers concise outputs and minimal interaction when making decisions.
+Needs.
+• Predictable and stable ordering of reminders or system decisions.
+• Automatic handling of conflicts (e.g., reminder collisions or waitlist promotion).
+• Limited notification or information overload.
+Pain Points.
+• Receiving too many notifications or duplicate system messages.
+• Systems behave inconsistently in similar situations.
+• Having to manually resolve conflicts or check system correctness.
+PERSONA 2 – Mo Rodriguez (Edge User)
+Context. User with accessibility needs & heightened sensitivity to uncertainty. Mo relies
+on explicit explanations and consistent behavior to build trust in automated systems.
+Behaviors.
+• Carefully reviews outputs and seeks explanations for system decisions.
+• Performs frequent updates (e.g., snoozing reminders or cancelling
+registrations).
+• Experiences stress when outcomes appear arbitrary or unexplained.
+Needs.
+• Deterministic system behavior under ties or conflicting conditions.
+• Clear explanations when reminders are moved, skipped, or when waitlist
+promotions occur.
+• Explicitly handle edge cases instead of silent failure.
+Pain Points.
+• Not understanding why the system changed or rejected an action.
+• Silent failures or dropped reminders/requests.
+• Inconsistent responses across repeated or boundary scenarios.
+Help me extract system contraints from the two personas. Carefully review the behaviors, needs, and pain points described in each persona. For each relevant persona attribute you identify, derive one or more system constraints that the system must satisfy. Each constraint should be written in a clear, testable form that describes how the system must behave.}
+Response #1: {Here are clear, testable system constraints derived from the two personas.
+
+System Constraints Derived from Persona 1 and Persona 2
+C1. Stable and Predictable Ordering
+
+The system must apply a deterministic ordering rule whenever multiple reminders, requests, or users compete for the same slot or decision point.
+
+Derived from:
+Jane: predictable and stable ordering of reminders or system decisions
+Mo: deterministic system behavior under ties or conflicting conditions
+
+C2. Consistent Behavior Across Repeated Scenarios
+
+The system must produce the same outcome when the same input and system state occur again.
+
+Derived from:
+Jane: systems behave inconsistently in similar situations
+Mo: inconsistent responses across repeated scenarios
+
+C3. Automatic Conflict Resolution
+
+The system must automatically resolve defined conflicts without requiring manual user intervention.
+
+Derived from:
+Jane: trusts the system to resolve conflicts and enforce rules automatically
+Jane: automatic handling of conflicts
+
+C4. Rule Enforcement Without User Oversight
+
+The system must enforce all registration, reminder, and scheduling rules automatically, even if the user does not verify the result.
+
+Derived from:
+Jane: expects them to work reliably without manual oversight
+Jane: acts quickly and rarely revisits system suggestions
+
+C5. No Duplicate Notifications or Messages
+
+The system must not send duplicate reminders, duplicate waitlist updates, or repeated status messages for the same event state change.
+
+Derived from:
+Jane: receiving too many notifications or duplicate system messages
+Jane: limited notification or information overload
+
+C6. Minimal Necessary Notifications
+
+The system must send only notifications required to communicate an actual state change, conflict resolution, or user-relevant action.
+
+Derived from:
+Jane: prefers concise outputs and minimal interaction
+Jane: limited notification or information overload
+
+C7. Concise User-Facing Output
+
+The system must present routine outputs in a concise form and avoid unnecessary prompts or extra interaction steps.
+
+Derived from:
+Jane: prefers concise outputs and minimal interaction when making decisions
+
+C8. Automatic Waitlist Promotion
+
+If a registered participant cancels and the waitlist is non-empty, the system must automatically promote the first eligible waitlisted participant according to the defined ordering rule.
+
+Derived from:
+Jane: automatic handling of conflicts
+Mo: clear explanations when waitlist promotions occur
+
+C9. Explicit Explanations for State Changes
+
+The system must provide a clear explanation whenever it moves, skips, rejects, reschedules, or promotes an item or user.
+
+Derived from:
+Mo: seeks explanations for system decisions
+Mo: clear explanations when reminders are moved, skipped, or when waitlist promotions occur
+
+C10. Explicit Handling of Edge Cases
+
+The system must detect defined edge cases and respond with an explicit outcome or message rather than failing silently.
+
+Derived from:
+Mo: explicitly handle edge cases instead of silent failure
+Mo: silent failures or dropped reminders/requests
+
+C11. No Silent Drops
+
+The system must not silently discard reminders, requests, cancellations, snoozes, or registrations.
+
+Derived from:
+Mo: silent failures or dropped reminders/requests
+
+C12. Clear Rejection Feedback
+
+When a user action is rejected, delayed, skipped, or modified, the system must return a clear reason for that outcome.
+
+Derived from:
+Mo: not understanding why the system changed or rejected an action
+
+C13. Reliable Handling of Frequent Updates
+
+The system must preserve consistency when users repeatedly update reminder settings, snooze reminders, cancel registrations, or make other rapid changes.
+
+Derived from:
+Mo: performs frequent updates
+
+C14. Deterministic Tie-Breaking
+
+If two or more actions or candidates are equally eligible, the system must apply a predefined tie-breaking rule and use it consistently.
+
+Derived from:
+Mo: deterministic system behavior under ties
+Jane: predictable and stable ordering
+
+C15. No Arbitrary Outcomes
+
+The system must base every automated change on defined rules and must be able to report which rule caused the outcome.
+
+Derived from:
+Mo: experiences stress when outcomes appear arbitrary or unexplained
+
+C16. Reliable State Integrity After Automatic Actions
+
+After any automated action such as conflict resolution, snoozing, skipping, cancellation, or waitlist promotion, the system state must remain valid and internally consistent.
+
+Derived from:
+Jane: expects reliability without manual oversight
+Jane: having to manually resolve conflicts or check system correctness
+Mo: frequent updates and boundary scenarios}
+--------------------------------------------------
+
